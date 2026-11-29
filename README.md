@@ -117,3 +117,8 @@ No password, private key or exported firewall configuration is stored in this re
 ## Related certifications
 
 CompTIA A+ · Network+ · Security+ · Microsoft AZ-900 · Cisco CCNA (in progress)
+
+## License
+
+- Scripts and configuration files: [MIT](LICENSE)
+- Documentation, diagrams and screenshots: [CC BY 4.0](LICENSE-docs)
