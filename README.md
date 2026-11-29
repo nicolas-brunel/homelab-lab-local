@@ -116,7 +116,7 @@ No password, private key or exported firewall configuration is stored in this re
 
 ## Related certifications
 
-CompTIA A+ · Network+ · Security+ · Microsoft AZ-900 · Cisco CCNA (in progress)
+Cisco CCNA · CompTIA Security+ · CompTIA Server+ · CompTIA Network+ · CompTIA A+ · Microsoft AZ-900
 
 ## License
 
