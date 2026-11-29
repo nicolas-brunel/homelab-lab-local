@@ -67,8 +67,9 @@ Key rules (full tables in [`network/opnsense`](network/opnsense/README.md) and [
 
 ```
 ├─ docs/
-│   ├─ HomeLab_Complete_Guide_EN.pdf   full rebuild guide (79 pages) — English
-│   ├─ HomeLab_Guide_Complet_FR.pdf    same guide in French
+│   ├─ guide/                          complete rebuild guide in Markdown, one file per chapter
+│   ├─ HomeLab_Complete_Guide_EN.pdf   same guide as PDF (79 pages) — English
+│   ├─ HomeLab_Guide_Complet_FR.pdf    same guide as PDF — French
 │   ├─ addressing.md                   IP plan, inventory, DNS, web interfaces, flows
 │   ├─ acceptance-tests.md             32-test acceptance checklist
 │   ├─ diagrams/                       logical and physical diagrams
@@ -91,7 +92,7 @@ Key rules (full tables in [`network/opnsense`](network/opnsense/README.md) and [
 
 ## Documentation
 
-The [complete guide](docs/HomeLab_Complete_Guide_EN.pdf) rebuilds the whole lab from an empty computer, step by step, with a check after every step. It has two network tracks (VMware + OPNsense, or Cisco hardware + Proxmox) followed by the shared server chapters, then acceptance tests, operating procedures, known problems and a backup policy. A [French version](docs/HomeLab_Guide_Complet_FR.pdf) is also available.
+The [complete guide](docs/guide/README.md) rebuilds the whole lab from an empty computer, step by step, with a check after every step. It has two network tracks (VMware + OPNsense, or Cisco hardware + Proxmox) followed by the shared server chapters, then acceptance tests, operating procedures, known problems and a backup policy. Also available as PDF: [English](docs/HomeLab_Complete_Guide_EN.pdf) · [French](docs/HomeLab_Guide_Complet_FR.pdf).
 
 ## v1.1 — PKI
 
