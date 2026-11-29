@@ -1,5 +1,7 @@
 # Home lab — complete rebuild guide
 
+🇫🇷 [Version française](../guide-fr/README.md)
+
 **Small-business infrastructure, virtual or hardware.** Active Directory · GPO · AGDLP file server · OPNsense or Cisco router + switch, with DMZ · GLPI help desk · NAS with RAID 1 · backups with restore test · Wazuh SIEM · internal PKI (AD CS) with LDAPS and trusted certificates.
 
 | Item | Value |
