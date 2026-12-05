@@ -2,7 +2,7 @@
 
 Ansible project that manages the Linux servers of the `lab.local` lab from a dedicated control node, **AUTO01** (Ubuntu Server 26.04, ADMINISTRATION network, 10.2.0.103). Step-by-step build: [chapter 20 of the guide](../docs/guide/20-auto01-ansible.md).
 
-![ansible-lint](https://img.shields.io/badge/ansible--lint-production-brightgreen)
+[![ansible-lint](https://github.com/nicolas-brunel/homelab-lab-local/actions/workflows/ansible-lint.yml/badge.svg)](https://github.com/nicolas-brunel/homelab-lab-local/actions/workflows/ansible-lint.yml)
 
 ## Inventory
 
