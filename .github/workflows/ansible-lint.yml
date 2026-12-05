@@ -1,0 +1,36 @@
+---
+name: ansible-lint
+
+on:
+  push:
+    paths:
+      - "ansible/**"
+      - ".github/workflows/ansible-lint.yml"
+  pull_request:
+    paths:
+      - "ansible/**"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install ansible-core and ansible-lint
+        run: pip install ansible-core ansible-lint
+
+      - name: Install the collections used by the playbooks
+        run: ansible-galaxy collection install -r ansible/requirements.yml
+
+      - name: Dummy vault key (the real one and the vault files are never in Git)
+        run: echo "ci-dummy" > ~/.vault_pass && chmod 600 ~/.vault_pass
+
+      - name: Run ansible-lint (production profile, from .ansible-lint)
+        working-directory: ansible
+        run: ansible-lint
