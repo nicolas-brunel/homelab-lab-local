@@ -38,6 +38,7 @@ Servers, admin and DMZ machines all use static addresses. Addresses .2–.9 and 
 | 07 | 07 - PROXY01 | proxy01.lab.local | Debian 13 (no GUI) | Nginx reverse proxy | 03-DMZ |
 | 08 | 08 - CLT01 | CLT01.lab.local | Windows 11 Pro | client workstation | 04-Clients |
 | 09 | 09 - CA01 | CA01.lab.local | Win Server 2025 DC | Enterprise root CA (AD CS) | 01-Infrastructure |
+| 10 | 10 - AUTO01 | auto01.lab.local | Ubuntu Server 26.04 | Ansible control node (v1.2) | 05-Administration |
 
 ### Network
 
@@ -56,6 +57,7 @@ Servers, admin and DMZ machines all use static addresses. Addresses .2–.9 and 
 | PROXY01 | ens33 | 10.2.0.114/28 | 10.2.0.113 | 10.2.0.70 | 00:0C:29:8D:29:D0 | DMZ40 |
 | CLT01 | Ethernet0 | DHCP (10.2.0.10) | 10.2.0.1 | 10.2.0.70 | 00:0C:29:BC:25:63 | LAN10 |
 | CA01 | Ethernet0 | 10.2.0.74/27 | 10.2.0.65 | 10.2.0.70 | 00:0C:29:F1:DB:C3 | SRV20 |
+| AUTO01 | ens32 | 10.2.0.103/28 | 10.2.0.97 | 10.2.0.70 | 00:0C:29:E6:39:DD | VMnet1 |
 | Host PC | VMnet1 adapter | 10.2.0.101/28 | none | home box | (host) | VMnet1 |
 
 ### Track B network devices
@@ -80,6 +82,7 @@ Servers, admin and DMZ machines all use static addresses. Addresses .2–.9 and 
 | nas01 | A | 10.2.0.73 | yes | manual |
 | siem01 | A | 10.2.0.102 | yes | manual |
 | proxy01 | A | 10.2.0.114 | yes | manual |
+| auto01 | A | 10.2.0.103 | yes | manual |
 
 ## Web interfaces and links
 
@@ -103,8 +106,9 @@ Servers, admin and DMZ machines all use static addresses. Addresses .2–.9 and 
 | Server | Command (from host PC) | Authentication | Rules |
 |---|---|---|---|
 | LNX01 | `ssh tech1@10.2.0.72` | SSH key only | root login off, password off; ufw: 22 from 10.2.0.96/28 only |
-| SIEM01 | `ssh nicolas@10.2.0.102` | password (+ key optional) | admin network only |
-| PROXY01 | `ssh nicolas@10.2.0.114` | password (+ key optional) | from ADMIN only (DMZ cannot initiate) |
+| SIEM01 | `ssh nicolas@10.2.0.102` | SSH key only (since v1.2, `ssh-hardening.yml`) | root login off, password off; admin network only |
+| PROXY01 | `ssh nicolas@10.2.0.114` | SSH key only (since v1.2, `ssh-hardening.yml`) | root login off, password off; from ADMIN only (DMZ cannot initiate) |
+| AUTO01 | `ssh lnxadmin@10.2.0.103` | password or key | admin network; holds the Ansible key that opens the servers |
 | NAS01 | `ssh <user>@10.2.0.73` | member of group `_ssh` | root login off (or SSH disabled) |
 
 ## Accounts
@@ -128,7 +132,9 @@ Every password is stored in the password manager, under *Lab › &lt;machine&gt;
 | lnxadmin / tech1 | local Linux | LNX01 | console / SSH by key (sudo) |
 | root | local Linux | LNX01 | MariaDB root via sudo |
 | glpi (MariaDB) | database | LNX01 | GLPI database user (localhost only) |
-| nicolas | local Linux | SIEM01, PROXY01 | admin (sudo) |
+| nicolas | local Linux | SIEM01, PROXY01 | admin (sudo) — also the Ansible login on these servers |
+| lnxadmin | local Linux | AUTO01 | admin (sudo), runs Ansible |
+| (Ansible Vault key) | file `~/.vault_pass` | AUTO01 (mode 600, outside Git) | decrypts the become passwords; a copy is kept in the password manager |
 | admin | Wazuh | SIEM01 dashboard | generated at install (kept) |
 | root / admin | local / web | NAS01 | console / OMV web interface |
 | (VM encryption) | VMware | CLT01 | password of the encrypted VM (vTPM) |
@@ -162,6 +168,8 @@ Only these flows cross the firewall between zones. Everything else is denied (de
 | Domain members | CA01 | TCP 135 + RPC | certificate enrollment | same zone / Utilisateurs vers tout |
 | Internal clients | CA01 | TCP 80 | CRL and CA certificate download | same zone / existing rules |
 | SRV-AD | pool.ntp.org | UDP 123 | time source of the domain | Serveurs vers tout |
+| AUTO01 | SIEM01, LNX01, PROXY01 | TCP 22 | Ansible over SSH | default allow LAN (ADMINISTRATION → any) |
+| AUTO01 | packages.wazuh.com | TCP 443 | Wazuh agent package, downloaded once | default allow LAN |
 
 ## Operating the lab
 
@@ -172,10 +180,11 @@ Home Lab
  ├─ 01-Infrastructure : 01 - OPNSense, 02 - SRV-AD, 09 - CA01
  ├─ 02-Serveurs       : 03 - SIEM01, 04 - NAS01, 05 - FS01, 06 - LNX01
  ├─ 03-DMZ            : 07 - PROXY01
- └─ 04-Clients        : 08 - CLT01
+ ├─ 04-Clients        : 08 - CLT01
+ └─ 05-Administration : 10 - AUTO01
 ```
 
-VM files live in `C:\VMs`, never in a OneDrive-synced folder. Keep school VMs (Kali, Metasploitable, Proxmox) outside this library folder. Metasploitable must stay on its own isolated segment, never on NAT or bridged networks.
+VM files live in `D:\VMs` (second NVMe SSD, since v1.2 — `C:\VMs` before), never in a OneDrive-synced folder. Keep school VMs (Kali, Metasploitable, Proxmox) outside this library folder. Metasploitable must stay on its own isolated segment, never on NAT or bridged networks.
 
 ### Start-up and shut-down order
 
@@ -190,6 +199,7 @@ VM files live in `C:\VMs`, never in a OneDrive-synced folder. Keep school VMs (K
 | 7 | LNX01 | ≈ 1 min | GLPI needs AD/DNS for LDAPS; Apache/MariaDB start slowly |
 | 8 | PROXY01 | 30 s | needs LNX01 |
 | 9 | CLT01 | — | last: domain, shares, GPOs available |
+| 10 | AUTO01 | — | only when automating; the servers it manages must be up |
 
 Shut down in reverse order (CLT01 → OPNsense), always cleanly: Windows **Démarrer → Arrêter**, Linux `sudo poweroff`, OPNsense console option 5, OMV power icon → **Arrêter**. Avoid VMware "power off" except for a frozen VM (risk for MariaDB, the Wazuh indexer and AD).
 

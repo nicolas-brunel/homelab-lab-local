@@ -38,6 +38,7 @@ Les serveurs, les machines d'admin et de la DMZ sont tous en adresse statique. L
 | 07 | 07 - PROXY01 | proxy01.lab.local | Debian 13 (sans GUI) | reverse proxy Nginx | 03-DMZ |
 | 08 | 08 - CLT01 | CLT01.lab.local | Windows 11 Pro | poste client | 04-Clients |
 | 09 | 09 - CA01 | CA01.lab.local | Win Server 2025 DC | AC racine d'entreprise (AD CS) | 01-Infrastructure |
+| 10 | 10 - AUTO01 | auto01.lab.local | Ubuntu Server 26.04 | nœud de contrôle Ansible (v1.2) | 05-Administration |
 
 ### Réseau
 
@@ -56,6 +57,7 @@ Les serveurs, les machines d'admin et de la DMZ sont tous en adresse statique. L
 | PROXY01 | ens33 | 10.2.0.114/28 | 10.2.0.113 | 10.2.0.70 | 00:0C:29:8D:29:D0 | DMZ40 |
 | CLT01 | Ethernet0 | DHCP (10.2.0.10) | 10.2.0.1 | 10.2.0.70 | 00:0C:29:BC:25:63 | LAN10 |
 | CA01 | Ethernet0 | 10.2.0.74/27 | 10.2.0.65 | 10.2.0.70 | 00:0C:29:F1:DB:C3 | SRV20 |
+| AUTO01 | ens32 | 10.2.0.103/28 | 10.2.0.97 | 10.2.0.70 | 00:0C:29:E6:39:DD | VMnet1 |
 | PC hôte | carte VMnet1 | 10.2.0.101/28 | aucune | box | (hôte) | VMnet1 |
 
 ### Équipements réseau du parcours B
@@ -80,6 +82,7 @@ Les serveurs, les machines d'admin et de la DMZ sont tous en adresse statique. L
 | nas01 | A | 10.2.0.73 | oui | manuel |
 | siem01 | A | 10.2.0.102 | oui | manuel |
 | proxy01 | A | 10.2.0.114 | oui | manuel |
+| auto01 | A | 10.2.0.103 | oui | manuel |
 
 ## Interfaces web et liens
 
@@ -103,8 +106,9 @@ Les serveurs, les machines d'admin et de la DMZ sont tous en adresse statique. L
 | Serveur | Commande (depuis le PC hôte) | Authentification | Règles |
 |---|---|---|---|
 | LNX01 | `ssh tech1@10.2.0.72` | clé SSH uniquement | connexion root et mot de passe désactivés ; ufw : 22 depuis 10.2.0.96/28 uniquement |
-| SIEM01 | `ssh nicolas@10.2.0.102` | mot de passe (+ clé en option) | réseau d'admin uniquement |
-| PROXY01 | `ssh nicolas@10.2.0.114` | mot de passe (+ clé en option) | depuis ADMIN uniquement (la DMZ ne peut pas initier) |
+| SIEM01 | `ssh nicolas@10.2.0.102` | clé SSH uniquement (depuis la v1.2, `ssh-hardening.yml`) | connexion root et mot de passe désactivés ; réseau d'admin uniquement |
+| PROXY01 | `ssh nicolas@10.2.0.114` | clé SSH uniquement (depuis la v1.2, `ssh-hardening.yml`) | connexion root et mot de passe désactivés ; depuis ADMIN uniquement (la DMZ ne peut pas initier) |
+| AUTO01 | `ssh lnxadmin@10.2.0.103` | mot de passe ou clé | réseau d'admin ; détient la clé Ansible qui ouvre les serveurs |
 | NAS01 | `ssh <utilisateur>@10.2.0.73` | membre du groupe `_ssh` | connexion root désactivée (ou SSH désactivé) |
 
 ## Comptes
@@ -128,7 +132,9 @@ Chaque mot de passe est rangé dans le gestionnaire de mots de passe, sous *Lab 
 | lnxadmin / tech1 | Linux local | LNX01 | console / SSH par clé (sudo) |
 | root | Linux local | LNX01 | root MariaDB via sudo |
 | glpi (MariaDB) | base de données | LNX01 | utilisateur de la base GLPI (localhost uniquement) |
-| nicolas | Linux local | SIEM01, PROXY01 | admin (sudo) |
+| nicolas | Linux local | SIEM01, PROXY01 | admin (sudo) — aussi le compte Ansible sur ces serveurs |
+| lnxadmin | Linux local | AUTO01 | admin (sudo), lance Ansible |
+| (clé du coffre Ansible) | fichier `~/.vault_pass` | AUTO01 (mode 600, hors Git) | déchiffre les mots de passe sudo ; une copie est dans le gestionnaire de mots de passe |
 | admin | Wazuh | tableau de bord SIEM01 | généré à l'installation (conservé) |
 | root / admin | local / web | NAS01 | console / interface web OMV |
 | (chiffrement VM) | VMware | CLT01 | mot de passe de la VM chiffrée (vTPM) |
@@ -162,6 +168,8 @@ Seuls ces flux traversent le pare-feu entre les zones. Tout le reste est refusé
 | Membres du domaine | CA01 | TCP 135 + RPC | inscription de certificats | même zone / Utilisateurs vers tout |
 | Clients internes | CA01 | TCP 80 | téléchargement de la CRL et du certificat de l'AC | même zone / règles existantes |
 | SRV-AD | pool.ntp.org | UDP 123 | source de temps du domaine | Serveurs vers tout |
+| AUTO01 | SIEM01, LNX01, PROXY01 | TCP 22 | Ansible par SSH | règle LAN autorisée par défaut (ADMINISTRATION → tout) |
+| AUTO01 | packages.wazuh.com | TCP 443 | paquet de l'agent Wazuh, téléchargé une fois | règle LAN autorisée par défaut |
 
 ## Exploitation du lab
 
@@ -172,10 +180,11 @@ Home Lab
  ├─ 01-Infrastructure : 01 - OPNSense, 02 - SRV-AD, 09 - CA01
  ├─ 02-Serveurs       : 03 - SIEM01, 04 - NAS01, 05 - FS01, 06 - LNX01
  ├─ 03-DMZ            : 07 - PROXY01
- └─ 04-Clients        : 08 - CLT01
+ ├─ 04-Clients        : 08 - CLT01
+ └─ 05-Administration : 10 - AUTO01
 ```
 
-Les fichiers des VM sont dans `C:\VMs`, jamais dans un dossier synchronisé par OneDrive. Gardez les VM de l'école (Kali, Metasploitable, Proxmox) hors de ce dossier de la bibliothèque. Metasploitable doit rester sur son propre segment isolé, jamais en NAT ni en pont.
+Les fichiers des VM sont dans `D:\VMs` (second SSD NVMe, depuis la v1.2 — `C:\VMs` avant), jamais dans un dossier synchronisé par OneDrive. Gardez les VM de l'école (Kali, Metasploitable, Proxmox) hors de ce dossier de la bibliothèque. Metasploitable doit rester sur son propre segment isolé, jamais en NAT ni en pont.
 
 ### Ordre de démarrage et d'arrêt
 
@@ -190,6 +199,7 @@ Les fichiers des VM sont dans `C:\VMs`, jamais dans un dossier synchronisé par 
 | 7 | LNX01 | ≈ 1 min | GLPI a besoin de l'AD/DNS pour LDAPS ; Apache/MariaDB démarrent lentement |
 | 8 | PROXY01 | 30 s | a besoin de LNX01 |
 | 9 | CLT01 | — | en dernier : domaine, partages, GPO disponibles |
+| 10 | AUTO01 | — | seulement pour automatiser ; les serveurs qu'il gère doivent être démarrés |
 
 Arrêtez dans l'ordre inverse (CLT01 → OPNsense), toujours proprement : Windows **Démarrer → Arrêter**, Linux `sudo poweroff`, console OPNsense option 5, OMV icône d'alimentation → **Arrêter**. Évitez « Power off » de VMware sauf pour une VM figée (risque pour MariaDB, l'indexeur Wazuh et l'AD).
 

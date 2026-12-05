@@ -40,12 +40,12 @@ The hardware topology is Figure 3 in [Part 0](00-overview.md#physical-diagram--r
 |---|---|---|---|---|
 | UTILISATEURS | 10 | 10.2.0.0/26 | 10.2.0.1 | DHCP .10–.60 from SRV-AD |
 | SERVEURS | 20 | 10.2.0.64/27 | 10.2.0.65 | SRV-AD .70 · FS01 .71 · LNX01 .72 · NAS01 .73 |
-| ADMINISTRATION | 30 | 10.2.0.96/28 | 10.2.0.97 | switch .98 · Proxmox .100 · admin PCs .101–.108 · SIEM01 .102 |
+| ADMINISTRATION | 30 | 10.2.0.96/28 | 10.2.0.97 | switch .98 · Proxmox .100 · admin PCs .101, .104–.108 · SIEM01 .102 · AUTO01 .103 |
 | DMZ | 40 | 10.2.0.112/28 | 10.2.0.113 | PROXY01 .114 |
 | Parking | 999 | — | — | unused ports and native VLAN of trunks |
 | WAN | — | ISP box LAN (e.g. 192.168.1.0/24) | ISP box | router G0/1 by DHCP |
 
-> 📝 **Note** — SIEM01 moves to the ADMINISTRATION VLAN as in the VMware lab; the admin PC overlaps it at .101–.108, so give your admin PCs .101, .103–.108 and keep .102 for SIEM01.
+> 📝 **Note** — SIEM01 moves to the ADMINISTRATION VLAN as in the VMware lab; the admin PC overlaps it at .101–.108, so give your admin PCs .101, .104–.108 and keep .102 for SIEM01 and .103 for AUTO01 (Ansible control node, v1.2).
 
 ### 2B.3 Port and cabling table
 

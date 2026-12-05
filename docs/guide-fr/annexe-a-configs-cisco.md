@@ -187,4 +187,4 @@ copy running-config startup-config
 
 ---
 
-← [19. Pistes d'amélioration](19-pistes-amelioration.md) · [Sommaire](README.md) · [Annexe B — Variante : switch de niveau 3 (CCNA)](annexe-b-switch-niveau-3.md) →
+← [20. AUTO01 — nœud de contrôle Ansible](20-auto01-ansible.md) · [Sommaire](README.md) · [Annexe B — Variante : switch de niveau 3 (CCNA)](annexe-b-switch-niveau-3.md) →

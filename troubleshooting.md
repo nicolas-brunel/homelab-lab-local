@@ -1,6 +1,6 @@
 # Troubleshooting log
 
-Real problems met while building this lab (42 entries), with the cause found and the fix applied. Most of them are classic issues that also happen in production environments.
+Real problems met while building this lab (49 entries), with the cause found and the fix applied. Most of them are classic issues that also happen in production environments.
 
 | Symptom | Cause | Fix |
 |---|---|---|
@@ -61,6 +61,20 @@ Seven more problems met while adding the internal certificate authority (chapter
 | OPNsense: entry with empty Issuer, then "Invalid X509 certificate" on import | wrong method (self-signed) at creation, then the **.csr** pasted instead of the signed **.cer** | recreate with "Create a Certificate Signing Request"; paste the block `BEGIN CERTIFICATE` (no "REQUEST") |
 | `chown`/`chmod ... lab-dashboard*.pem`: "No such file or directory" | the `*` is expanded by the user's shell **before** sudo, and the user cannot list the protected certs folder | use full file names |
 | CA events (4880, 4887...) absent from Wazuh although the agent is active | CA auditing is **off by default**, and no built-in Wazuh rule raises AD CS events | CA Audit tab + `auditpol` (Certification Services), custom rules 100200–100203 in `local_rules.xml` |
+
+## Found while adding automation (v1.2, December 2026)
+
+Seven more problems met while adding the Ansible control node, upgrading Wazuh and moving the VMs to a second disk (chapter 20 of the guide, [`ansible/`](ansible/README.md)).
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Ansible: `Timeout (12s) waiting for privilege escalation prompt` on SIEM01 and AUTO01 only | Ubuntu 26.04 ships **sudo-rs**; its prompt `[sudo: authenticate] Password:` is not the one Ansible waits for (the Debian servers were fine) | `sudo update-alternatives --config sudo` → `/usr/bin/sudo.ws` on the Ubuntu hosts |
+| `ansible-playbook -K`: "Incorrect sudo password" on some hosts | `-K` sends **one** password to every host; AUTO01 (lnxadmin) and the servers (nicolas, tech1) have different ones | per-group `ansible_become_password` from **Ansible Vault** (`group_vars/<group>/vault.yml`); `-K` no longer needed |
+| Wazuh dashboard "server is not ready yet" after a reboot; indexer fails with `Values less than -1 bytes are not supported` | SIEM01 RAM reduced from 8 to 4 GB with the indexer heap still at `-Xmx4g`: heap = all the RAM, the KNN circuit breaker gets a negative size | heap at half the RAM: `-Xms2g` / `-Xmx2g` in `/etc/wazuh-indexer/jvm.options`; cluster green |
+| `apt` shows no candidate for the Wazuh upgrade | the Wazuh repository is **disabled on purpose** after install (and the packages are held) so routine updates never upgrade the SIEM | enable the repo and unhold for the upgrade, then disable and hold again |
+| `curl -u admin https://127.0.0.1:9200/...`: `Unauthorized` | the Linux password was typed instead of the **Wazuh web admin** password; another time several commands were pasted at once and the next line was consumed as the password | web admin password from the password manager; paste one command at a time |
+| CLT01 loops on "Préparation de la réparation automatique" | the host PC froze while the VM was running; Windows was damaged by the hard stop | revert to the last snapshot (taken before the session) |
+| PowerShell output stops; window title starts with "Sélection" | QuickEdit mode: a click in the window started a selection and paused the console | Esc or Enter to resume; use Windows Terminal |
 
 ## Method used
 

@@ -41,6 +41,13 @@ Real issues met while building this lab — useful as diagnosis examples. The re
 | OPNsense: "Invalid X509 certificate" | the request (.csr) pasted instead of the signed certificate (.cer) | paste the block `BEGIN CERTIFICATE` (no "REQUEST") |
 | chown/chmod: "No such file or directory" with `lab-dashboard*.pem` | the `*` is expanded by the user's shell, which cannot list the protected folder | use full file names |
 | CA events (4880, 4887…) absent from Wazuh | CA auditing off by default, then no built-in Wazuh rule | CA Audit tab + auditpol, custom rules 100200–100203 |
+| Ansible: `Timeout (12s) waiting for privilege escalation prompt` on Ubuntu 26.04 hosts | Ubuntu 26.04 uses sudo-rs, whose prompt Ansible does not recognise | `sudo update-alternatives --config sudo` → `/usr/bin/sudo.ws` |
+| Ansible `-K`: "Incorrect sudo password" on some hosts | one password sent to hosts whose accounts have different passwords | one become password per group in Ansible Vault |
+| Wazuh dashboard "not ready yet"; indexer stops with "Values less than -1 bytes are not supported" | indexer heap (4g) too large after SIEM01 went from 8 to 4 GB RAM | `-Xms2g` / `-Xmx2g` in `jvm.options` |
+| `apt` offers no Wazuh upgrade | repository disabled on purpose ([11.3](11-siem01-wazuh.md#113-post-install-fixes)) | enable it for the upgrade, disable it again ([16.8](16-operating-procedures.md#168-upgrade-wazuh-central-components)) |
+| `curl -u admin` to the indexer: `Unauthorized` | Linux password typed instead of the Wazuh web admin's, or several lines pasted at once | web admin password; one command at a time |
+| CLT01 stuck on "Préparation de la réparation automatique" | host PC froze while the VM was running | revert to the last snapshot |
+| PowerShell output frozen, window title starts with "Sélection" | QuickEdit: a click started a text selection and paused the console | Esc or Enter; or use Windows Terminal |
 
 ---
 

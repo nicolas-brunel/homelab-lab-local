@@ -11,6 +11,8 @@
 - Copy the VM folders to an external drive from time to time — the only copy that survives the laptop.
 - Re-export the OPNsense configuration after every change.
 - Moving the lab to another PC: copy the shut-down VM folders, open each `.vmx`, answer "Je l'ai déplacée" (keeps MACs), recreate VMnet1 settings, the host IP and the route; the encrypted CLT01 needs its VM password.
+- Moving the VMs to another disk (done in v1.2, `C:\VMs` → `D:\VMs` on a second NVMe): shut every VM down, copy the folders (Explorer or `robocopy C:\VMs D:\VMs /E`), remove the VMs from the library (**not** from the disk), open each `.vmx` from `D:`, answer "Je l'ai déplacée", start and check each VM, then delete the old copy. A nested-virtualisation VM (GNS3) may refuse to start after the move: untick *Virtualize Intel VT-x/EPT or AMD-V/RVI* in its processor settings.
+- The Ansible project is code: it lives in Git (and in this repository), so AUTO01 can be rebuilt; only `~/.vault_pass` must come from the password manager.
 
 ---
 

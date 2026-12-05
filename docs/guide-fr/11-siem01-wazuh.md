@@ -4,14 +4,14 @@
 
 | Champ | Valeur |
 |---|---|
-| VM | 03 - SIEM01 · Ubuntu 64-bit · 4 vCPU · 6–8 Go · 60 Go · VMnet1 (réseau d'admin) |
+| VM | 03 - SIEM01 · Ubuntu 64-bit · 4 vCPU · 4–8 Go · 60 Go · VMnet1 (réseau d'admin) |
 | Création | « J'installerai le système d'exploitation plus tard » (évite l'Easy Install de VMware) |
 | ISO | Ubuntu Server 26.04 (live-server) |
 | Réseau | ens33 → Edit IPv4 → Manual : subnet 10.2.0.96/28 · address 10.2.0.102 · gateway 10.2.0.97 · name servers 10.2.0.70 · search lab.local |
 | Stockage | disque entier, LVM — puis ubuntu-lv → Edit → Size = max (par défaut, seule la moitié est utilisée) |
 | Profil / extras | nom du serveur siem01 · utilisateur nicolas · passer Ubuntu Pro · ✓ Install OpenSSH server · aucun snap |
 
-> 📝 **Note** — La documentation Wazuh liste Ubuntu jusqu'en 24.04 ; sur 26.04, l'installeur affiche un avertissement « not in the list of recommended systems » et s'installe sans problème (Wazuh 4.14.9). Vérifiez le support avant de choisir un OS pour un produit serveur.
+> 📝 **Note** — La documentation Wazuh liste Ubuntu jusqu'en 24.04 ; sur 26.04, l'installeur affiche un avertissement « not in the list of recommended systems » et s'installe sans problème (Wazuh 4.14.9 à l'installation, mis à niveau en 4.14.11 dans la v1.2 — [chapitre 16.8](16-procedures-exploitation.md#168-mettre-à-niveau-les-composants-centraux-de-wazuh)). Vérifiez le support avant de choisir un OS pour un produit serveur.
 
 > ⚠️ **Attention** — Si le test du miroir échoue avec « Temporary failure resolving », vérifiez qu'OPNsense et SRV-AD sont allumés et que les réglages IP ont été enregistrés (la carte affiche « static 10.2.0.102/28 »).
 
@@ -40,14 +40,19 @@ sudo tar -O -xvf wazuh-install-files.tar wazuh-install-files/wazuh-passwords.txt
 
 ## 11.3 Corrections après installation
 
-1. **Mémoire de l'indexeur** : le script met 1 Go. Modifiez `/etc/wazuh-indexer/jvm.options`, changez les vraies lignes en bas (pas les exemples en `##`) à la moitié de la RAM de la VM : `-Xms4g` / `-Xmx4g` pour 8 Go (`3g` pour 6 Go), puis `sudo systemctl restart wazuh-indexer`.
+1. **Mémoire de l'indexeur** : le script met 1 Go. Modifiez `/etc/wazuh-indexer/jvm.options`, changez les vraies lignes en bas (pas les exemples en `##`) à la moitié de la RAM de la VM : `-Xms2g` / `-Xmx2g` pour 4 Go (la taille actuelle), `4g` pour 8 Go, puis `sudo systemctl restart wazuh-indexer`.
+
+> ⚠️ **Attention** — Le tas ne doit jamais dépasser la moitié de la RAM. Après le passage de SIEM01 de 8 à 4 Go avec `-Xmx4g` toujours en place, l'indexeur s'arrêtait au démarrage sur *Values less than -1 bytes are not supported* et le tableau de bord restait sur « Wazuh dashboard server is not ready yet ». Modifiez la RAM et le tas ensemble.
 2. **Conservez l'archive d'installation** (mots de passe, CA racine et toutes les clés privées) : copiez `wazuh-install-files.tar` dans votre dossier personnel, transférez-la sur l'hôte avec `scp`, rangez-la dans `\\nas01\Sauvegardes\SIEM01`, supprimez la copie de l'hôte. Relancer `-a` l'efface.
 3. **Figez la version** (les agents ne doivent jamais être plus récents que le manager) :
 
 ```bash
 sudo sed -i "s/^deb /#deb /" /etc/apt/sources.list.d/wazuh.list
 sudo apt update
+sudo apt-mark hold wazuh-manager wazuh-indexer wazuh-dashboard filebeat
 ```
+
+Depuis la v1.2, `update.yml` (Ansible, [chapitre 20](20-auto01-ansible.md)) réapplique ce blocage à chaque passage. Les mises à niveau se font volontairement, dans l'ordre : [chapitre 16.8](16-procedures-exploitation.md#168-mettre-à-niveau-les-composants-centraux-de-wazuh).
 
 Tableau de bord : https://10.2.0.102 → `admin`. Le changement du mot de passe admin doit se faire avec `/usr/share/wazuh-indexer/plugins/opensearch-security/tools/wazuh-passwords-tool.sh -u admin -p '…'` (jamais seulement dans la GUI : Filebeat utilise le même compte).
 
@@ -64,11 +69,13 @@ Tableau de bord : https://10.2.0.102 → `admin`. Le changement du mot de passe 
 
 ```bash
 # exemple de commande Linux générée
-wget https://packages.wazuh.com/4.x/apt/pool/main/w/wazuh-agent/wazuh-agent_4.14.9-1_amd64.deb && \
-  sudo WAZUH_MANAGER='10.2.0.102' WAZUH_AGENT_NAME='LNX01' dpkg -i ./wazuh-agent_4.14.9-1_amd64.deb
+wget https://packages.wazuh.com/4.x/apt/pool/main/w/wazuh-agent/wazuh-agent_4.14.11-1_amd64.deb && \
+  sudo WAZUH_MANAGER='10.2.0.102' WAZUH_AGENT_NAME='LNX01' dpkg -i ./wazuh-agent_4.14.11-1_amd64.deb
 ```
 
-> ✅ **Vérification** — Liste des agents : chaque agent est *active*, même version que le serveur. « Disconnected » = VM éteinte (ou agent arrêté — un vrai signal d'alerte sur une machine allumée).
+> 📝 **Note** — Depuis la v1.2, les agents Linux sont installés et mis à niveau avec Ansible depuis AUTO01 (`wazuh-agents.yml`, `wazuh-agent-install.yml` — [chapitre 20.7](20-auto01-ansible.md#207-playbooks)). Les commandes ci-dessus restent la méthode manuelle, toujours utilisée pour Windows et NAS01.
+
+> ✅ **Vérification** — Liste des agents : chaque agent est *active*, version égale ou plus ancienne que le manager (jamais plus récente). « Disconnected » = VM éteinte (ou agent arrêté — un vrai signal d'alerte sur une machine allumée).
 
 ![Agents Wazuh](../screenshots/22-wazuh-agents.png)
 

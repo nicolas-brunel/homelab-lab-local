@@ -11,6 +11,8 @@
 - Copiez de temps en temps les dossiers des VM sur un disque externe — la seule copie qui survit au portable.
 - Réexportez la configuration OPNsense après chaque modification.
 - Déplacer le lab sur un autre PC : copiez les dossiers des VM éteintes, ouvrez chaque `.vmx`, répondez « Je l'ai déplacée » (garde les MAC), recréez les réglages de VMnet1, l'IP de l'hôte et la route ; CLT01 chiffrée a besoin de son mot de passe de VM.
+- Déplacer les VM sur un autre disque (fait dans la v1.2, `C:\VMs` → `D:\VMs` sur un second NVMe) : éteignez toutes les VM, copiez les dossiers (Explorateur ou `robocopy C:\VMs D:\VMs /E`), retirez les VM de la bibliothèque (**pas** du disque), ouvrez chaque `.vmx` depuis `D:`, répondez « Je l'ai déplacée », démarrez et vérifiez chaque VM, puis supprimez l'ancienne copie. Une VM à virtualisation imbriquée (GNS3) peut refuser de démarrer après le déplacement : décochez *Virtualize Intel VT-x/EPT or AMD-V/RVI* dans ses réglages de processeur.
+- Le projet Ansible est du code : il vit dans Git (et dans ce dépôt), donc AUTO01 peut être reconstruit ; seul `~/.vault_pass` doit venir du gestionnaire de mots de passe.
 
 ---
 

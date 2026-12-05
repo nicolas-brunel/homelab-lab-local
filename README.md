@@ -1,12 +1,12 @@
 # Home Lab — Small-Business Infrastructure (`lab.local`)
 
-A complete small-business IT infrastructure built from scratch and documented end to end: segmented network with a DMZ, Active Directory, file server with AGDLP permissions, GLPI helpdesk published over HTTPS, NAS with RAID 1 and tested restores, a Wazuh SIEM and an internal PKI (AD CS) for LDAPS and trusted certificates.
+A complete small-business IT infrastructure built from scratch and documented end to end: segmented network with a DMZ, Active Directory, file server with AGDLP permissions, GLPI helpdesk published over HTTPS, NAS with RAID 1 and tested restores, a Wazuh SIEM, an internal PKI (AD CS) for LDAPS and trusted certificates, and Ansible automation of the Linux servers.
 
 The network was first built **virtually** (VMware Workstation + OPNsense firewall) and then translated to **real Cisco hardware** (router-on-a-stick, managed switch, Proxmox). Both versions use the same IP plan and the same security rules.
 
-> Inspired by a project from my TSSR training (systems & network administration), rebuilt alone at home and extended with a DMZ, a SIEM, backups, a PKI and a hardware version.
+> Inspired by a project from my TSSR training (systems & network administration), rebuilt alone at home and extended with a DMZ, a SIEM, backups, a PKI, Ansible automation and a hardware version.
 >
-> **v1.1 (October 2026): PKI added** — see [what changed](#v11--pki).
+> **v1.2 (December 2026): Ansible automation** — see [what changed](#v12--automation). · v1.1 (October 2026): PKI added — see [what changed](#v11--pki).
 
 ![Logical diagram](docs/diagrams/logical-diagram.png)
 
@@ -22,9 +22,10 @@ The network was first built **virtually** (VMware Workstation + OPNsense firewal
 | File shares with AGDLP permissions | FS01 | Windows Server 2025 |
 | Helpdesk and knowledge base (LDAPS to AD) | LNX01 | Debian 13 · GLPI · Apache · MariaDB |
 | Backup storage (RAID 1) | NAS01 | OpenMediaVault |
-| Security monitoring (SIEM) | SIEM01 | Ubuntu Server 26.04 · Wazuh 4.14 |
+| Security monitoring (SIEM) | SIEM01 | Ubuntu Server 26.04 · Wazuh 4.14.11 |
 | Publication of GLPI over HTTPS | PROXY01 (DMZ) | Debian 13 · Nginx reverse proxy |
 | User workstation | CLT01 | Windows 11 Pro |
+| Automation of the Linux servers | AUTO01 | Ubuntu Server 26.04 · Ansible |
 
 ## Network design
 
@@ -34,7 +35,7 @@ The network was first built **virtually** (VMware Workstation + OPNsense firewal
 |---|---|---|---|---|
 | UTILISATEURS (users) | 10 | 10.2.0.0/26 | 10.2.0.1 | workstations — DHCP via relay |
 | SERVEURS (servers) | 20 | 10.2.0.64/27 | 10.2.0.65 | AD, certificate authority, file server, GLPI, NAS |
-| ADMINISTRATION | 30 | 10.2.0.96/28 | 10.2.0.97 | admin PC, SIEM, device management |
+| ADMINISTRATION | 30 | 10.2.0.96/28 | 10.2.0.97 | admin PC, SIEM, Ansible control node, device management |
 | DMZ | 40 | 10.2.0.112/28 | 10.2.0.113 | reverse proxy only |
 
 Key rules (full tables in [`network/opnsense`](network/opnsense/README.md) and [`network/cisco`](network/cisco)):
@@ -61,7 +62,8 @@ Key rules (full tables in [`network/opnsense`](network/opnsense/README.md) and [
 - **DMZ**: Nginx TLS reverse proxy with a certificate from the internal CA, isolation verified from the DMZ host.
 - **PKI**: Enterprise root CA on a dedicated server, CRL/AIA over LDAP and HTTP, minimal templates, auto-enrollment by GPO, LDAPS on the domain controller, CSR-based certificates for GLPI, OPNsense and Wazuh (private keys never leave the device), CA backup to the NAS.
 - **Detection engineering**: CA auditing enabled and custom Wazuh rules for AD CS events (mapped to MITRE ATT&CK T1649).
-- **Hardening**: SSH keys only, root login disabled, host firewall (ufw), services listening only where needed.
+- **Automation (Ansible)**: dedicated control node, inventory groups, Ansible Vault, idempotent playbooks for updates, Wazuh agent upgrades and SSH hardening, `--check --diff` before every change, `ansible-lint` production profile, Git history.
+- **Hardening**: SSH keys only, root login disabled (enforced by Ansible on the Linux servers), host firewall (ufw), services listening only where needed.
 
 ## Repository contents
 
@@ -69,12 +71,13 @@ Key rules (full tables in [`network/opnsense`](network/opnsense/README.md) and [
 ├─ docs/
 │   ├─ guide/                          complete rebuild guide in Markdown, one file per chapter
 │   ├─ guide-fr/                       same guide in French (Markdown)
-│   ├─ HomeLab_Complete_Guide_EN.pdf   same guide as PDF (79 pages) — English
+│   ├─ HomeLab_Complete_Guide_EN.pdf   same guide as PDF (102 pages) — English
 │   ├─ HomeLab_Guide_Complet_FR.pdf    same guide as PDF — French
 │   ├─ addressing.md                   IP plan, inventory, DNS, web interfaces, flows
-│   ├─ acceptance-tests.md             32-test acceptance checklist
+│   ├─ acceptance-tests.md             38-test acceptance checklist
 │   ├─ diagrams/                       logical and physical diagrams
 │   └─ screenshots/                    proof screenshots
+├─ ansible/                          Ansible project (v1.2): inventory, playbooks, lint config — no secrets
 ├─ network/
 │   ├─ opnsense/                       aliases, rules, NAT, relay (track A)
 │   ├─ cisco/                          SW-LAB, R-LAB, L3-switch variant (track B)
@@ -84,16 +87,31 @@ Key rules (full tables in [`network/opnsense`](network/opnsense/README.md) and [
 │   ├─ linux/                          GLPI backup, ufw, trust the lab root CA
 │   └─ windows/                        AD user creation, share/ACL export, NTP, CA backup
 ├─ troubleshooting.md                  real problems met: symptom → cause → fix
-└─ ROADMAP.md                          next steps (automation with Python / Ansible)
+└─ ROADMAP.md                          next steps (Python, more Ansible, Cisco hardware)
 ```
 
-**Start with [`troubleshooting.md`](troubleshooting.md)** — it is the most honest picture of the work: 42 real problems and how each was diagnosed.
+**Start with [`troubleshooting.md`](troubleshooting.md)** — it is the most honest picture of the work: 49 real problems and how each was diagnosed.
 
-**See it running:** the [screenshot gallery](docs/screenshots/README.md) shows every feature tested on the live lab — firewall blocks, GPOs, AGDLP, GLPI with AD login, DMZ isolation, backup and restore, Wazuh detections, and the PKI before/after.
+**See it running:** the [screenshot gallery](docs/screenshots/README.md) shows every feature tested on the live lab — firewall blocks, GPOs, AGDLP, GLPI with AD login, DMZ isolation, backup and restore, Wazuh detections, the PKI before/after and the Ansible runs.
 
 ## Documentation
 
-The [complete guide](docs/guide/README.md) rebuilds the whole lab from an empty computer, step by step, with a check after every step. It has two network tracks (VMware + OPNsense, or Cisco hardware + Proxmox) followed by the shared server chapters, then acceptance tests, operating procedures, known problems and a backup policy. Also available [in French](docs/guide-fr/README.md), and as PDF: [English](docs/HomeLab_Complete_Guide_EN.pdf) · [French](docs/HomeLab_Guide_Complet_FR.pdf).
+The [complete guide](docs/guide/README.md) rebuilds the whole lab from an empty computer, step by step, with a check after every step. It has two network tracks (VMware + OPNsense, or Cisco hardware + Proxmox) followed by the shared server chapters, then acceptance tests, operating procedures, known problems, a backup policy and the automation part. Also available [in French](docs/guide-fr/README.md), and as PDF: [English](docs/HomeLab_Complete_Guide_EN.pdf) · [French](docs/HomeLab_Guide_Complet_FR.pdf).
+
+## v1.2 — Automation
+
+Until v1.1 every Linux server was updated by hand, one SSH session at a time, and two of them still accepted passwords. Version 1.2 adds **AUTO01**, an Ansible control node on the admin network, and an Ansible project ([`ansible/`](ansible/README.md)):
+
+| | Before | After |
+|---|---|---|
+| Linux updates | `apt` on each server by hand | `ansible-playbook update.yml` — all servers, Wazuh packages held, reboot needs reported |
+| Wazuh agents (Linux) | download + `dpkg` on each server | `wazuh-agents.yml`: downloaded once, upgraded only where older, idempotent |
+| SSH on SIEM01, PROXY01 | password accepted | keys only, no root login — `sshd -t` validation before the file is written |
+| Secrets | typed at the prompt (`-K`) | Ansible Vault (AES-256), never in Git |
+| Quality | — | `ansible-lint` production profile passes; every change committed in Git |
+| Wazuh | 4.14.9 | 4.14.11, central components upgraded in the documented order |
+
+Design choice: a dedicated control node — not the GLPI server (production) and not Kali (an attacker machine must not hold the admin keys). Build steps in [chapter 20](docs/guide/20-auto01-ansible.md) of the guide.
 
 ## v1.1 — PKI
 
@@ -110,11 +128,11 @@ Design choice: single-tier Enterprise root CA on a dedicated server, appropriate
 
 ## Security note
 
-No password, private key or exported firewall configuration is stored in this repository. Configuration files use placeholders such as `<admin-secret>`. All addresses are private RFC 1918 addresses of an isolated lab.
+No password, private key, Ansible Vault file or exported firewall configuration is stored in this repository. Configuration files use placeholders such as `<admin-secret>`. All addresses are private RFC 1918 addresses of an isolated lab.
 
 ## Skills demonstrated
 
-`Windows Server` `Active Directory` `Group Policy` `DNS` `DHCP` `NTFS / AGDLP` `OPNsense` `Cisco IOS` `VLAN / 802.1Q` `ACL` `NAT / PAT` `Linux (Debian, Ubuntu)` `Apache` `Nginx` `MariaDB` `GLPI` `LDAP` `SSH hardening` `OpenMediaVault` `RAID` `Backup & restore` `Wazuh / SIEM` `Detection rules (Wazuh)` `PKI / AD CS` `LDAPS` `TLS certificates` `VMware` `Proxmox` `Technical documentation (EN / FR)`
+`Windows Server` `Active Directory` `Group Policy` `DNS` `DHCP` `NTFS / AGDLP` `OPNsense` `Cisco IOS` `VLAN / 802.1Q` `ACL` `NAT / PAT` `Linux (Debian, Ubuntu)` `Apache` `Nginx` `MariaDB` `GLPI` `LDAP` `SSH hardening` `Ansible` `Ansible Vault` `Git` `OpenMediaVault` `RAID` `Backup & restore` `Wazuh / SIEM` `Detection rules (Wazuh)` `PKI / AD CS` `LDAPS` `TLS certificates` `VMware` `Proxmox` `Technical documentation (EN / FR)`
 
 ## Related certifications
 

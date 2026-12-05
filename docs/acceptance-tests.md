@@ -4,7 +4,7 @@ Run after every rebuild. Each test has an expected result; screenshots of the pr
 
 Track B (Cisco hardware): run the network tests of chapter 11B of the guide first; tests 3–5 then apply to the router ACLs instead of OPNsense.
 
-Tests 28–32 cover the PKI added in v1.1 (chapter 14 of the guide).
+Tests 28–32 cover the PKI added in v1.1 (chapter 14 of the guide). Tests 33–38 cover the Ansible automation added in v1.2 (chapter 20 and [`ansible/`](../ansible/README.md)).
 
 | # | Area | Test | Expected | Result |
 |---|---|---|---|---|
@@ -29,7 +29,7 @@ Tests 28–32 cover the PKI added in v1.1 (chapter 14 of the guide).
 | 19 | SSH | ssh tech1@10.2.0.72 / without key / from CLT01 | OK / Permission denied (publickey) / blocked |  |
 | 20 | Backup | last job of SRV-AD, FS01; LNX01 log | Réussite · “sauvegarde OK” |  |
 | 21 | Restore | deleted test file restored | file back with ACLs |  |
-| 22 | SIEM | agents list | all active, same version |  |
+| 22 | SIEM | agents list | all active, version ≤ manager (4.14.11) |  |
 | 23 | SIEM | lockout test | rule 60115 on SRV-AD |  |
 | 24 | SIEM | fast ping from CLT01 to 10.2.0.97 | rule 87702, srcip 10.2.0.10 |  |
 | 25 | DMZ | PROXY01 → 10.2.0.70:445 and 10.2.0.72:22 | BLOCKED |  |
@@ -40,3 +40,9 @@ Tests 28–32 cover the PKI added in v1.1 (chapter 14 of the guide).
 | 30 | PKI | GLPI LDAP directory → Tester | port 636, 5 steps green |  |
 | 31 | PKI | https://192.168.10.136 · https://10.2.0.97 · https://10.2.0.102 from the host | padlock, no warning |  |
 | 32 | PKI | net stop certsvc && net start certsvc on CA01 | Wazuh rule 100200 (agent CA01) |  |
+| 33 | Automation | ansible linux -m ping on AUTO01 | 4 × pong (siem01, proxy01, lnx01, auto01) |  |
+| 34 | Automation | ansible-playbook update.yml, then a second time | second run: changed=0 failed=0 on every host |  |
+| 35 | Automation | head -1 group_vars/servers/vault.yml · ansible linux -b -m command -a whoami | $ANSIBLE_VAULT;1.1;AES256 · 4 × root, no password asked |  |
+| 36 | Automation | ssh -o PubkeyAuthentication=no nicolas@10.2.0.102 and …@10.2.0.114 from the host PC | Permission denied (publickey) |  |
+| 37 | Automation | Wazuh agents list after ansible-playbook wazuh-agents.yml | Linux agents managed by Ansible at 4.14.11 (= manager); a second run changes nothing |  |
+| 38 | Automation | ansible-lint in the project | Passed, profile production |  |

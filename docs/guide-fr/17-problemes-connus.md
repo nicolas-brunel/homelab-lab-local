@@ -41,6 +41,13 @@ De vrais problèmes rencontrés en construisant ce lab — utiles comme exemples
 | OPNsense : « Invalid X509 certificate » | la demande (.csr) collée au lieu du certificat signé (.cer) | coller le bloc `BEGIN CERTIFICATE` (sans « REQUEST ») |
 | chown/chmod : « No such file or directory » avec `lab-dashboard*.pem` | le `*` est développé par le shell de l'utilisateur, qui ne peut pas lister le dossier protégé | utiliser les noms complets |
 | Événements de l'AC (4880, 4887…) absents de Wazuh | audit de l'AC désactivé par défaut, puis aucune règle Wazuh intégrée | onglet Audit de l'AC + auditpol, règles personnalisées 100200–100203 |
+| Ansible : `Timeout (12s) waiting for privilege escalation prompt` sur les hôtes Ubuntu 26.04 | Ubuntu 26.04 utilise sudo-rs, dont Ansible ne reconnaît pas l'invite | `sudo update-alternatives --config sudo` → `/usr/bin/sudo.ws` |
+| Ansible `-K` : « Incorrect sudo password » sur certains hôtes | un seul mot de passe envoyé à des hôtes dont les comptes ont des mots de passe différents | un mot de passe sudo par groupe dans Ansible Vault |
+| Tableau de bord Wazuh « not ready yet » ; l'indexeur s'arrête sur « Values less than -1 bytes are not supported » | tas de l'indexeur (4g) trop grand après le passage de SIEM01 de 8 à 4 Go de RAM | `-Xms2g` / `-Xmx2g` dans `jvm.options` |
+| `apt` ne propose aucune mise à niveau de Wazuh | dépôt désactivé volontairement ([11.3](11-siem01-wazuh.md#113-corrections-après-installation)) | l'activer pour la mise à niveau, puis le désactiver ([16.8](16-procedures-exploitation.md#168-mettre-à-niveau-les-composants-centraux-de-wazuh)) |
+| `curl -u admin` vers l'indexeur : `Unauthorized` | mot de passe Linux saisi au lieu de celui de l'admin web de Wazuh, ou plusieurs lignes collées d'un coup | mot de passe de l'admin web ; une commande à la fois |
+| CLT01 bloqué sur « Préparation de la réparation automatique » | le PC hôte a figé pendant que la VM tournait | revenir au dernier snapshot |
+| Sortie PowerShell figée, le titre de la fenêtre commence par « Sélection » | mode QuickEdit : un clic a lancé une sélection et mis la console en pause | Échap ou Entrée ; ou utiliser Windows Terminal |
 
 ---
 

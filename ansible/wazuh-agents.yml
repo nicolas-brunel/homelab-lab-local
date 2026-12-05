@@ -1,0 +1,55 @@
+---
+- name: Upgrade Wazuh agents on Linux servers
+  hosts: linux
+  become: true
+  strategy: linear
+
+  vars:
+    wazuh_agent_version: "4.14.11"
+    wazuh_agent_deb: "wazuh-agent_{{ wazuh_agent_version }}-1_amd64.deb"
+    wazuh_agent_url: "https://packages.wazuh.com/4.x/apt/pool/main/w/wazuh-agent/{{ wazuh_agent_deb }}"
+
+  tasks:
+    - name: Gather installed packages
+      ansible.builtin.package_facts:
+
+    - name: Download the agent package once, on the control node  # noqa: run-once[task]
+      ansible.builtin.get_url:
+        url: "{{ wazuh_agent_url }}"
+        dest: "/tmp/{{ wazuh_agent_deb }}"
+        mode: "0644"
+      delegate_to: localhost
+      run_once: true
+      become: false
+
+    - name: Upgrade the agent only where it is installed and older
+      when:
+        - "'wazuh-agent' in ansible_facts.packages"
+        - ansible_facts.packages['wazuh-agent'][0].version is version(wazuh_agent_version, '<')
+      block:
+        - name: Copy the package to the server
+          ansible.builtin.copy:
+            src: "/tmp/{{ wazuh_agent_deb }}"
+            dest: "/tmp/{{ wazuh_agent_deb }}"
+            mode: "0644"
+
+        - name: Release the hold
+          ansible.builtin.dpkg_selections:
+            name: wazuh-agent
+            selection: install
+
+        - name: Install the new agent version
+          ansible.builtin.apt:
+            deb: "/tmp/{{ wazuh_agent_deb }}"
+          notify: Restart wazuh-agent
+
+        - name: Hold the agent again
+          ansible.builtin.dpkg_selections:
+            name: wazuh-agent
+            selection: hold
+
+  handlers:
+    - name: Restart wazuh-agent
+      ansible.builtin.systemd:
+        name: wazuh-agent
+        state: restarted

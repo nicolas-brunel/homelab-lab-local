@@ -1,0 +1,30 @@
+---
+- name: SSH hardening (keys only, no root login)
+  hosts: servers
+  become: true
+
+  tasks:
+    - name: Authorize the admin keys (admin PC + AUTO01) for the login user
+      ansible.posix.authorized_key:
+        user: "{{ ansible_user }}"
+        key: "{{ lookup('ansible.builtin.file', item) }}"
+        state: present
+      loop:
+        - admin-pc.pub
+        - auto01.pub
+
+    - name: Deploy the SSH hardening drop-in (tested before it is written)
+      ansible.builtin.copy:
+        src: sshd-hardening.conf
+        dest: /etc/ssh/sshd_config.d/10-novatech.conf
+        owner: root
+        group: root
+        mode: "0644"
+        validate: /usr/sbin/sshd -t -f %s
+      notify: Reload ssh
+
+  handlers:
+    - name: Reload ssh
+      ansible.builtin.service:
+        name: ssh
+        state: reloaded

@@ -4,14 +4,14 @@
 
 | Field | Value |
 |---|---|
-| VM | 03 - SIEM01 · Ubuntu 64-bit · 4 vCPU · 6–8 GB · 60 GB · VMnet1 (admin network) |
+| VM | 03 - SIEM01 · Ubuntu 64-bit · 4 vCPU · 4–8 GB · 60 GB · VMnet1 (admin network) |
 | Creation | "J'installerai le système d'exploitation plus tard" (avoids VMware Easy Install) |
 | ISO | Ubuntu Server 26.04 (live-server) |
 | Network | ens33 → Edit IPv4 → Manual: subnet 10.2.0.96/28 · address 10.2.0.102 · gateway 10.2.0.97 · name servers 10.2.0.70 · search lab.local |
 | Storage | entire disk, LVM — then ubuntu-lv → Edit → Size = max (by default only half is used) |
 | Profile / extras | server name siem01 · user nicolas · skip Ubuntu Pro · ✓ Install OpenSSH server · no snaps |
 
-> 📝 **Note** — Wazuh's documentation lists Ubuntu up to 24.04; on 26.04 the installer prints a "not in the list of recommended systems" warning and installs fine (Wazuh 4.14.9). Check support before choosing an OS for a server product.
+> 📝 **Note** — Wazuh's documentation lists Ubuntu up to 24.04; on 26.04 the installer prints a "not in the list of recommended systems" warning and installs fine (Wazuh 4.14.9 at install, upgraded to 4.14.11 in v1.2 — [chapter 16.8](16-operating-procedures.md#168-upgrade-wazuh-central-components)). Check support before choosing an OS for a server product.
 
 > ⚠️ **Watch out** — If the mirror test fails with "Temporary failure resolving", check that OPNsense and SRV-AD are running and that the IP settings were saved (card shows "static 10.2.0.102/28").
 
@@ -40,14 +40,19 @@ sudo tar -O -xvf wazuh-install-files.tar wazuh-install-files/wazuh-passwords.txt
 
 ## 11.3 Post-install fixes
 
-1. **Indexer memory**: the script sets 1 GB. Edit `/etc/wazuh-indexer/jvm.options`, change the real lines at the bottom (not the `##` examples) to half the VM RAM: `-Xms4g` / `-Xmx4g` for 8 GB (`3g` for 6 GB), then `sudo systemctl restart wazuh-indexer`.
+1. **Indexer memory**: the script sets 1 GB. Edit `/etc/wazuh-indexer/jvm.options`, change the real lines at the bottom (not the `##` examples) to half the VM RAM: `-Xms2g` / `-Xmx2g` for 4 GB (the current size), `4g` for 8 GB, then `sudo systemctl restart wazuh-indexer`.
+
+> ⚠️ **Watch out** — The heap must never be larger than half the RAM. After SIEM01 was reduced from 8 to 4 GB with `-Xmx4g` still set, the indexer stopped at boot with *Values less than -1 bytes are not supported* and the dashboard stayed on "Wazuh dashboard server is not ready yet". Change the RAM and the heap together.
 2. **Keep the install archive** (passwords, root CA and all private keys): copy `wazuh-install-files.tar` to your home, `scp` it to the host, put it in `\\nas01\Sauvegardes\SIEM01`, delete the host copy. Re-running `-a` deletes it.
 3. **Freeze the version** (agents must never be newer than the manager):
 
 ```bash
 sudo sed -i "s/^deb /#deb /" /etc/apt/sources.list.d/wazuh.list
 sudo apt update
+sudo apt-mark hold wazuh-manager wazuh-indexer wazuh-dashboard filebeat
 ```
+
+Since v1.2, `update.yml` (Ansible, [chapter 20](20-auto01-ansible.md)) re-applies the hold at every run. Upgrades are done on purpose, in order: [chapter 16.8](16-operating-procedures.md#168-upgrade-wazuh-central-components).
 
 Dashboard: https://10.2.0.102 → `admin`. Changing the admin password must be done with `/usr/share/wazuh-indexer/plugins/opensearch-security/tools/wazuh-passwords-tool.sh -u admin -p '…'` (never only in the GUI: Filebeat uses the same account).
 
@@ -64,11 +69,13 @@ Dashboard: https://10.2.0.102 → `admin`. Changing the admin password must be d
 
 ```bash
 # example of generated Linux command
-wget https://packages.wazuh.com/4.x/apt/pool/main/w/wazuh-agent/wazuh-agent_4.14.9-1_amd64.deb && \
-  sudo WAZUH_MANAGER='10.2.0.102' WAZUH_AGENT_NAME='LNX01' dpkg -i ./wazuh-agent_4.14.9-1_amd64.deb
+wget https://packages.wazuh.com/4.x/apt/pool/main/w/wazuh-agent/wazuh-agent_4.14.11-1_amd64.deb && \
+  sudo WAZUH_MANAGER='10.2.0.102' WAZUH_AGENT_NAME='LNX01' dpkg -i ./wazuh-agent_4.14.11-1_amd64.deb
 ```
 
-> ✅ **Check** — Agents list: every agent active, same version as the server. "Disconnected" = VM off (or agent stopped — a real warning sign on a running machine).
+> 📝 **Note** — Since v1.2, the Linux agents are installed and upgraded with Ansible from AUTO01 (`wazuh-agents.yml`, `wazuh-agent-install.yml` — [chapter 20.7](20-auto01-ansible.md#207-playbooks)). The commands above remain the manual method, still used for Windows and NAS01.
+
+> ✅ **Check** — Agents list: every agent active, version equal to or older than the manager (never newer). "Disconnected" = VM off (or agent stopped — a real warning sign on a running machine).
 
 ![Wazuh agents](../screenshots/22-wazuh-agents.png)
 

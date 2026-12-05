@@ -187,4 +187,4 @@ copy running-config startup-config
 
 ---
 
-← [19. Improvement ideas](19-improvement-ideas.md) · [Contents](README.md) · [Appendix B — Variant: layer-3 switch (CCNA)](appendix-b-l3-switch.md) →
+← [20. AUTO01 — Ansible control node](20-auto01-ansible.md) · [Contents](README.md) · [Appendix B — Variant: layer-3 switch (CCNA)](appendix-b-l3-switch.md) →

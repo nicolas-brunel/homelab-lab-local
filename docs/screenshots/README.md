@@ -1,16 +1,16 @@
 # Screenshots — the lab running
 
-Proof captures taken on the running lab (October 2026). Numbers in file names match the tests in [`../acceptance-tests.md`](../acceptance-tests.md).
+Proof captures taken on the running lab (October 2026; automation in December 2026). Numbers in file names match the tests in [`../acceptance-tests.md`](../acceptance-tests.md).
 
 > Windows, VMware and some web interfaces are from a **French-language installation**; all documentation is in English.
 
-**Contents:** [Lab platform](#lab-platform) · [Network and firewall](#network-and-firewall) · [Active Directory and Group Policy](#active-directory-and-group-policy) · [File server and access control](#file-server-and-access-control) · [GLPI helpdesk](#glpi-helpdesk) · [SSH hardening and DMZ](#ssh-hardening-and-dmz) · [Backups and restore](#backups-and-restore) · [SIEM (Wazuh)](#siem-wazuh) · [PKI — v1.1](#pki--v11)
+**Contents:** [Lab platform](#lab-platform) · [Network and firewall](#network-and-firewall) · [Active Directory and Group Policy](#active-directory-and-group-policy) · [File server and access control](#file-server-and-access-control) · [GLPI helpdesk](#glpi-helpdesk) · [SSH hardening and DMZ](#ssh-hardening-and-dmz) · [Backups and restore](#backups-and-restore) · [SIEM (Wazuh)](#siem-wazuh) · [PKI — v1.1](#pki--v11) · [Automation — v1.2](#automation--v12)
 
 ---
 
 ## Lab platform
 
-**All 8 VMs running**, organised by zone in the VMware library.
+**All 10 VMs**, organised by zone in the VMware library (05-Administration: AUTO01, added in v1.2).
 
 ![VMware library](vmware-library.png)
 
@@ -213,3 +213,43 @@ Internal certificate authority added to fix two weak points: LDAP in clear text 
 **Monitoring the CA**: CA auditing is off by default and Wazuh has no built-in rule for AD CS events, so custom rules were written (100200–100203, MITRE T1649). Test: restarting Certificate Services raises rule 100200 on agent CA01.
 
 ![Wazuh custom rule](pki-wazuh-custom-rule.png)
+
+---
+
+## Automation — v1.2
+
+**Connectivity**: `ansible linux -m ping` from AUTO01 (first version of the inventory, the three servers; AUTO01 itself was added next as `ansible_connection=local`).
+
+![Ansible ping](ansible-ping.png)
+
+**Idempotence**: second run of `update.yml` — nothing left to change (`changed=0`), Wazuh packages held where they are installed.
+
+![Update recap](ansible-update-recap.png)
+
+**Wazuh agents already at the target version**: the download runs once on the control node, every upgrade task is skipped.
+
+![Wazuh agents playbook](ansible-wazuh-agents-idempotent.png)
+
+**Agents after v1.2**: the Linux agents (LNX01, PROXY01, AUTO01) are at 4.14.11, the manager's version. The Windows agents and NAS01 are still 4.14.9 — older than the manager is supported, they are upgraded by hand (next step: WinRM).
+
+![Wazuh agents v1.2](wazuh-agents-v1.2.png)
+
+**Manager upgraded** to 4.14.11 (API connection *Up to date*).
+
+![Wazuh 4.14.11](wazuh-4.14.11.png)
+
+**SSH hardening proof**, from the host PC: with the key refused on purpose, PROXY01 answers `Permission denied (publickey)` — passwords are off.
+
+![SSH passwords refused](ansible-ssh-hardening-proof.png)
+
+**Secrets**: the vault file is AES-256 encrypted; it never enters Git.
+
+![Ansible Vault](ansible-vault-aes256.png)
+
+**Quality gate**: `ansible-lint` passes with the production profile (the deprecation warnings come from the tool's own Python libraries).
+
+![ansible-lint](ansible-lint-passed.png)
+
+**Git history** of the project: one commit per feature.
+
+![Git log](ansible-git-log.png)

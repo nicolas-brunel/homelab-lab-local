@@ -29,7 +29,7 @@ Déroulez cette liste après une reconstruction. Remplissez la colonne « Résul
 | 19 | SSH | `ssh tech1@10.2.0.72` / sans clé / depuis CLT01 | OK / Permission denied (publickey) / bloqué | |
 | 20 | Sauvegarde | dernière tâche SRV-AD, FS01 ; journal LNX01 | Réussite · « sauvegarde OK » | |
 | 21 | Restauration | fichier de test supprimé restauré | fichier revenu avec ses ACL | |
-| 22 | SIEM | liste des agents | tous actifs, même version | |
+| 22 | SIEM | liste des agents | tous actifs, version ≤ manager (4.14.11) | |
 | 23 | SIEM | test de verrouillage | règle 60115 sur SRV-AD | |
 | 24 | SIEM | ping rapide de CLT01 vers 10.2.0.97 | règle 87702, srcip 10.2.0.10 | |
 | 25 | DMZ | PROXY01 → 10.2.0.70:445 et 10.2.0.72:22 | BLOCKED | |
@@ -40,6 +40,12 @@ Déroulez cette liste après une reconstruction. Remplissez la colonne « Résul
 | 30 | PKI | annuaire LDAP de GLPI → Tester | port 636, 5 étapes vertes | |
 | 31 | PKI | https://192.168.10.136 · https://10.2.0.97 · https://10.2.0.102 depuis l'hôte | cadenas, aucun avertissement | |
 | 32 | PKI | `net stop certsvc && net start certsvc` sur CA01 | règle Wazuh 100200 (agent CA01) | |
+| 33 | Automatisation | `ansible linux -m ping` sur AUTO01 | 4 × `pong` (siem01, proxy01, lnx01, auto01) | |
+| 34 | Automatisation | `ansible-playbook update.yml`, puis une deuxième fois | deuxième passage : `changed=0 failed=0` sur chaque hôte | |
+| 35 | Automatisation | `head -1 group_vars/servers/vault.yml` · `ansible linux -b -m command -a whoami` | `$ANSIBLE_VAULT;1.1;AES256` · 4 × `root`, sans mot de passe demandé | |
+| 36 | Automatisation | `ssh -o PubkeyAuthentication=no nicolas@10.2.0.102` et `…@10.2.0.114` depuis le PC hôte | `Permission denied (publickey)` | |
+| 37 | Automatisation | liste des agents Wazuh après `ansible-playbook wazuh-agents.yml` | agents Linux gérés par Ansible en 4.14.11 (= manager) ; un deuxième passage ne change rien | |
+| 38 | Automatisation | `ansible-lint` dans le projet | `Passed … Profile 'production' was required, and it passed` | |
 
 ---
 

@@ -2,7 +2,7 @@
 
 🇬🇧 [English version](../guide/README.md)
 
-**Infrastructure de PME, virtuelle ou matérielle.** Active Directory · GPO · serveur de fichiers AGDLP · OPNsense ou routeur + switch Cisco, avec DMZ · helpdesk GLPI · NAS en RAID 1 · sauvegardes avec test de restauration · SIEM Wazuh · PKI interne (AD CS) avec LDAPS et certificats de confiance.
+**Infrastructure de PME, virtuelle ou matérielle.** Active Directory · GPO · serveur de fichiers AGDLP · OPNsense ou routeur + switch Cisco, avec DMZ · helpdesk GLPI · NAS en RAID 1 · sauvegardes avec test de restauration · SIEM Wazuh · PKI interne (AD CS) avec LDAPS et certificats de confiance · automatisation des serveurs Linux avec Ansible.
 
 | Élément | Valeur |
 |---|---|
@@ -10,9 +10,9 @@
 | Bloc d'adresses | 10.2.0.0/24 découpé en VLSM en 4 zones |
 | Réseau, parcours A | VMware Workstation sur un PC portable Windows 11 + OPNsense (tel que construit) |
 | Réseau, parcours B | Routeur Cisco + switch manageable + serveur Proxmox (même plan IP, pratique CCNA) |
-| Machines virtuelles | 9 (pare-feu, contrôleur de domaine, autorité de certification, SIEM, NAS, serveur de fichiers, serveur GLPI, reverse proxy, client) |
+| Machines virtuelles | 10 (pare-feu, contrôleur de domaine, autorité de certification, SIEM, NAS, serveur de fichiers, serveur GLPI, reverse proxy, client, nœud de contrôle Ansible) |
 | Basé sur | le projet TSSR « NovaTech », refait seul à la maison |
-| Version | 1.1 — octobre 2026 (v1.1 : ajout de la PKI) |
+| Version | 1.2 — décembre 2026 (v1.1 : ajout de la PKI · v1.2 : automatisation Ansible, Wazuh 4.14.11) |
 
 > 📝 **Note** — Aucun mot de passe n'est écrit dans ce guide. Chaque compte renvoie à son entrée dans le gestionnaire de mots de passe (KeePass/Bitwarden). Les adresses MAC sont celles de la version actuelle : VMware en génère de nouvelles si vous recréez les VM, mettez donc le tableau d'inventaire à jour après une reconstruction.
 
@@ -60,6 +60,12 @@ Ce guide existe aussi en PDF : [Français](../HomeLab_Guide_Complet_FR.pdf) · [
 | 17 | [Problèmes connus et solutions](17-problemes-connus.md) |
 | 18 | [Politique de snapshots et de sauvegardes](18-politique-snapshots-sauvegardes.md) |
 | 19 | [Pistes d'amélioration](19-pistes-amelioration.md) |
+
+**Partie 6 — Automatisation**
+
+| # | Chapitre |
+|---|---|
+| 20 | [AUTO01 — nœud de contrôle Ansible](20-auto01-ansible.md) |
 
 **Annexes**
 - [A — Configurations Cisco complètes](annexe-a-configs-cisco.md)
@@ -116,3 +122,4 @@ Les deux parcours donnent le même plan IP, les mêmes passerelles, zones et rè
 | 13 | GLPI en service : profils, tickets, base de connaissances | 8 |
 | 14 | PKI : CA01, modèles, inscription automatique, LDAPS, certificats de confiance, supervision de l'AC | 3, 8, 11, 12 |
 | 15–19 | Recette, procédures, problèmes connus, politiques, améliorations | tout |
+| 20 | AUTO01 : Ansible, clés SSH, coffre, playbooks (mises à jour, agents Wazuh, durcissement SSH), lint | 8, 11, 12 |
