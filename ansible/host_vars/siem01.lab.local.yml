@@ -1,0 +1,7 @@
+---
+ufw_rules:
+  - { port: "22", proto: tcp, from: "10.2.0.96/28", comment: "SSH from ADMIN" }
+  - { port: "443", proto: tcp, from: "10.2.0.96/28", comment: "Wazuh dashboard from ADMIN" }
+  - { port: "1514", proto: tcp, from: "10.2.0.0/24", comment: "Wazuh agents (events)" }
+  - { port: "1515", proto: tcp, from: "10.2.0.0/24", comment: "Wazuh agents (enrolment)" }
+  - { port: "514", proto: udp, from: "10.2.0.97", comment: "OPNsense syslog" }

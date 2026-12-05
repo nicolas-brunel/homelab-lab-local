@@ -111,6 +111,17 @@ Les serveurs, les machines d'admin et de la DMZ sont tous en adresse statique. L
 | AUTO01 | `ssh lnxadmin@10.2.0.103` | mot de passe ou clé | réseau d'admin ; détient la clé Ansible qui ouvre les serveurs |
 | NAS01 | `ssh <utilisateur>@10.2.0.73` | membre du groupe `_ssh` | connexion root désactivée (ou SSH désactivé) |
 
+### Pare-feu locaux (ufw, depuis la v1.3)
+
+Gérés par Ansible (`ansible/ufw.yml`, règles dans `ansible/host_vars/`). Par défaut : refus en entrée, autorisation en sortie.
+
+| Serveur | Autorisé en entrée | Depuis |
+|---|---|---|
+| LNX01, SIEM01, PROXY01, AUTO01 | 22/tcp | ADMINISTRATION 10.2.0.96/28 |
+| PROXY01 | 443/tcp, 80/tcp | tout (publié par NAT) |
+| LNX01 | 80/tcp | 10.2.0.0/24 |
+| SIEM01 | 443/tcp · 1514–1515/tcp · 514/udp | ADMIN · 10.2.0.0/24 · 10.2.0.97 |
+
 ## Comptes
 
 Chaque mot de passe est rangé dans le gestionnaire de mots de passe, sous *Lab › &lt;machine&gt; › &lt;compte&gt;*. Aucun mot de passe n'est écrit dans cette documentation.
@@ -156,6 +167,7 @@ Seuls ces flux traversent le pare-feu entre les zones. Tout le reste est refusé
 | SERVEURS | any | any | sorties serveurs, agents, NTP, sauvegardes | Serveurs vers tout |
 | ADMINISTRATION | any | any | administration | règle LAN autorisée par défaut |
 | DMZ | SRV-AD | TCP/UDP 53 | DNS | DMZ vers DNS |
+| DMZ | SRV-AD | UDP 123 | heure (NTP, v1.3) | DMZ vers NTP |
 | DMZ | LNX01 | TCP 80 | proxy → GLPI | DMZ vers GLPI |
 | DMZ | SIEM01 | TCP 1514, 1515 | agent Wazuh | DMZ vers SIEM |
 | DMZ | 10.2.0.0/24 | any | bloqué + journalisé | Bloque DMZ vers le lab |

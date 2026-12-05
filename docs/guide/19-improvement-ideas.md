@@ -16,7 +16,8 @@
 | Desktop host with 64 GB RAM, or a mini PC with Proxmox | run the whole lab permanently; realistic VM backups |
 | Ansible roles (and collections from Ansible Galaxy) | reusable, testable structure as the project grows |
 | Ansible for Windows (WinRM): updates, Wazuh agent MSI | Windows agents still upgraded by hand (4.14.9 on SRV-AD, FS01, CLT01, CA01) |
-| Playbooks for chrony (time from SRV-AD) and ufw on every Linux server | same baseline everywhere, drift corrected at each run |
+| ~~Playbooks for chrony and ufw on every Linux server~~ | ✅ done in v1.3 ([chapter 20.10](20-auto01-ansible.md#2010-linux-baseline-time-and-host-firewall-v13)) |
+| Remove avahi and cups from LNX01; bind the Wazuh API to 127.0.0.1 | fewer listening services (today they are only blocked by ufw) |
 | Harden AUTO01 itself: ufw, key passphrase with `ssh-agent`, its own Wazuh rules | the control node is the most valuable target in the lab |
 | ansible-lint in GitHub Actions | the quality gate runs on every push |
 

@@ -63,6 +63,8 @@ From AUTO01, in `~/ansible-lab` ([chapter 20](20-auto01-ansible.md)):
 | Upgrade the Linux Wazuh agents | set `wazuh_agent_version` in `wazuh-agents.yml`, then `ansible-playbook wazuh-agents.yml` | only **after** the manager (16.8) |
 | Try a change without applying it | `ansible-playbook <playbook>.yml --check --diff` | before every new or modified playbook |
 | Edit a secret | `EDITOR=nano ansible-vault edit group_vars/<group>/vault.yml` | after a sudo password change |
+| Re-apply time and host firewall (corrects any manual drift) | `ansible-playbook chrony.yml` · `ansible-playbook ufw.yml` | after a rebuild, or monthly |
+| Open a new port on a server | add a line to `host_vars/<host>.yml`, then `ansible-playbook ufw.yml -l <host> --check --diff`, then without `--check` | on request, one host at a time |
 
 > 📝 **Note** — Reboot SIEM01 last and never during a Wazuh upgrade. Windows servers keep Windows Update; NAS01 is updated from the OMV interface.
 

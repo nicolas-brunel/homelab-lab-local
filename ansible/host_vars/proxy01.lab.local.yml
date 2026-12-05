@@ -1,0 +1,5 @@
+---
+ufw_rules:
+  - { port: "22", proto: tcp, from: "10.2.0.96/28", comment: "SSH from ADMIN" }
+  - { port: "443", proto: tcp, from: "any", comment: "GLPI over HTTPS (published by NAT)" }
+  - { port: "80", proto: tcp, from: "any", comment: "HTTP redirect to HTTPS" }

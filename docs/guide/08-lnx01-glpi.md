@@ -169,11 +169,13 @@ sudo apt install -y ufw
 sudo ufw default deny incoming
 sudo ufw default allow outgoing
 sudo ufw allow from 10.2.0.96/28 to any port 22 proto tcp
-sudo ufw allow 80/tcp
+sudo ufw allow from 10.2.0.0/24 to any port 80 proto tcp   # GLPI: proxy and users, not the whole world
 sudo ufw enable
 sudo ufw status verbose
 sudo ss -tlnp            # MariaDB 3306 on 127.0.0.1 only
 ```
+
+> 📝 **Note** — Since v1.3 this firewall is managed by Ansible (`ufw.yml`, [chapter 20.10](20-auto01-ansible.md#2010-linux-baseline-time-and-host-firewall-v13)): port 80 is open to the lab (10.2.0.0/24) only — PROXY01 and the users — instead of from anywhere.
 
 > ✅ **Check** — From CLT01: GLPI opens; `Test-NetConnection 10.2.0.72 -Port 22` → False. From the host: SSH works with the key.
 

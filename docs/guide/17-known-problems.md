@@ -48,6 +48,9 @@ Real issues met while building this lab — useful as diagnosis examples. The re
 | `curl -u admin` to the indexer: `Unauthorized` | Linux password typed instead of the Wazuh web admin's, or several lines pasted at once | web admin password; one command at a time |
 | CLT01 stuck on "Préparation de la réparation automatique" | host PC froze while the VM was running | revert to the last snapshot |
 | PowerShell output frozen, window title starts with "Sélection" | QuickEdit: a click started a text selection and paused the console | Esc or Enter; or use Windows Terminal |
+| Ubuntu 26.04: `chronyc sources` → `^? 10.2.0.70` although SRV-AD answers | NTS pools shipped by Ubuntu + `authselectmode mix`: the unauthenticated DC stays in state T | remove `sources.d/ubuntu-ntp-pools.sources` (`chrony.yml`) |
+| PROXY01 `NTPSynchronized=no` | the DMZ could not reach any time server | OPNsense rule "DMZ vers NTP" (UDP 123 → SRV-AD) above the block |
+| AUTO01 one hour behind the logs of the other servers | time zone left on Etc/UTC at install | `chrony.yml` sets Europe/Paris everywhere |
 
 ---
 

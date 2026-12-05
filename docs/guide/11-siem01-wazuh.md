@@ -21,9 +21,12 @@
 
 ```bash
 echo "server 10.2.0.70 iburst prefer" | sudo tee /etc/chrony/sources.d/lab.sources
+sudo rm /etc/chrony/sources.d/ubuntu-ntp-pools.sources   # see the warning below
 sudo systemctl restart chrony
-chronyc sources          # SRV-AD becomes ^* or ^+ once the DC itself is synchronised
+chronyc sources          # ^* 10.2.0.70
 ```
+
+> ⚠️ **Watch out** — Without removing Ubuntu's NTS pools, `chronyc sources` shows `^? 10.2.0.70`: chrony prefers authenticated (NTS) sources and never selects the domain controller. Found in v1.3; since then `chrony.yml` (Ansible, [chapter 20.10](20-auto01-ansible.md#2010-linux-baseline-time-and-host-firewall-v13)) applies this on every Linux server.
 
 ## 11.2 Install Wazuh (all-in-one)
 

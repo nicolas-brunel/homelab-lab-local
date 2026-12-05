@@ -155,6 +155,7 @@ ip access-list extended ACL-DMZ
   permit tcp host 10.2.0.114 host 10.2.0.70 eq domain
   permit tcp host 10.2.0.114 host 10.2.0.72 eq www
   permit tcp host 10.2.0.114 host 10.2.0.102 range 1514 1515
+  permit udp host 10.2.0.114 host 10.2.0.70 eq ntp
   deny   ip any 10.2.0.0 0.0.0.255 log
   permit tcp host 10.2.0.114 any eq www
   permit tcp host 10.2.0.114 any eq 443

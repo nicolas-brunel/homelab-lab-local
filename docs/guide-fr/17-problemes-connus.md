@@ -48,6 +48,9 @@ De vrais problèmes rencontrés en construisant ce lab — utiles comme exemples
 | `curl -u admin` vers l'indexeur : `Unauthorized` | mot de passe Linux saisi au lieu de celui de l'admin web de Wazuh, ou plusieurs lignes collées d'un coup | mot de passe de l'admin web ; une commande à la fois |
 | CLT01 bloqué sur « Préparation de la réparation automatique » | le PC hôte a figé pendant que la VM tournait | revenir au dernier snapshot |
 | Sortie PowerShell figée, le titre de la fenêtre commence par « Sélection » | mode QuickEdit : un clic a lancé une sélection et mis la console en pause | Échap ou Entrée ; ou utiliser Windows Terminal |
+| Ubuntu 26.04 : `chronyc sources` → `^? 10.2.0.70` alors que SRV-AD répond | pools NTS livrés par Ubuntu + `authselectmode mix` : le DC non authentifié reste à l'état T | supprimer `sources.d/ubuntu-ntp-pools.sources` (`chrony.yml`) |
+| PROXY01 `NTPSynchronized=no` | la DMZ ne pouvait joindre aucun serveur de temps | règle OPNsense « DMZ vers NTP » (UDP 123 → SRV-AD) au-dessus du blocage |
+| AUTO01 décalé d'une heure par rapport aux journaux des autres serveurs | fuseau resté sur Etc/UTC à l'installation | `chrony.yml` règle Europe/Paris partout |
 
 ---
 

@@ -1,6 +1,6 @@
 # Troubleshooting log
 
-Real problems met while building this lab (49 entries), with the cause found and the fix applied. Most of them are classic issues that also happen in production environments.
+Real problems met while building this lab (52 entries), with the cause found and the fix applied. Most of them are classic issues that also happen in production environments.
 
 | Symptom | Cause | Fix |
 |---|---|---|
@@ -75,6 +75,16 @@ Seven more problems met while adding the Ansible control node, upgrading Wazuh a
 | `curl -u admin https://127.0.0.1:9200/...`: `Unauthorized` | the Linux password was typed instead of the **Wazuh web admin** password; another time several commands were pasted at once and the next line was consumed as the password | web admin password from the password manager; paste one command at a time |
 | CLT01 loops on "Préparation de la réparation automatique" | the host PC froze while the VM was running; Windows was damaged by the hard stop | revert to the last snapshot (taken before the session) |
 | PowerShell output stops; window title starts with "Sélection" | QuickEdit mode: a click in the window started a selection and paused the console | Esc or Enter to resume; use Windows Terminal |
+
+## Found while building the Linux baseline (v1.3, December 2026)
+
+Three problems found while enforcing the time source and host firewalls with Ansible (chapter 20.10 of the guide). None of them caused a visible outage — which is exactly why they had gone unnoticed.
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| SIEM01 and AUTO01: `chronyc sources` → `^? 10.2.0.70` although SRV-AD answers (Reach 377); the selected source is an internet server | Ubuntu 26.04 ships NTS-authenticated pools (`sources.d/ubuntu-ntp-pools.sources`); with chrony's default `authselectmode mix` they get *trust/require* and the unauthenticated DC stays in state **T** (`chronyc -n selectdata`). Windows has no NTS. SIEM01 had been like this since its install | remove the pools file on domain members (`chrony.yml`): SRV-AD → `^*` on every Linux server |
+| PROXY01 `NTPSynchronized=no` | the DMZ rules allowed DNS to the DC and web to the internet, but no NTP at all | OPNsense rule "DMZ vers NTP" (UDP 123 → SRV_AD, logged) **above** "Bloque DMZ vers le lab"; track B: `permit udp host 10.2.0.114 host 10.2.0.70 eq ntp` before the deny |
+| AUTO01 timestamps one hour behind the other servers | time zone left on `Etc/UTC` by the installer | `community.general.timezone` in `chrony.yml`: Europe/Paris everywhere |
 
 ## Method used
 

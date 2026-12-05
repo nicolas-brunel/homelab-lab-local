@@ -1,0 +1,3 @@
+---
+ufw_rules:
+  - { port: "22", proto: tcp, from: "10.2.0.96/28", comment: "SSH from ADMIN" }

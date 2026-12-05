@@ -111,6 +111,17 @@ Servers, admin and DMZ machines all use static addresses. Addresses .2–.9 and 
 | AUTO01 | `ssh lnxadmin@10.2.0.103` | password or key | admin network; holds the Ansible key that opens the servers |
 | NAS01 | `ssh <user>@10.2.0.73` | member of group `_ssh` | root login off (or SSH disabled) |
 
+### Host firewalls (ufw, since v1.3)
+
+Managed by Ansible (`ansible/ufw.yml`, rules in `ansible/host_vars/`). Default: deny incoming, allow outgoing.
+
+| Server | Allowed in | From |
+|---|---|---|
+| LNX01, SIEM01, PROXY01, AUTO01 | 22/tcp | ADMINISTRATION 10.2.0.96/28 |
+| PROXY01 | 443/tcp, 80/tcp | any (published by NAT) |
+| LNX01 | 80/tcp | 10.2.0.0/24 |
+| SIEM01 | 443/tcp · 1514–1515/tcp · 514/udp | ADMIN · 10.2.0.0/24 · 10.2.0.97 |
+
 ## Accounts
 
 Every password is stored in the password manager, under *Lab › &lt;machine&gt; › &lt;account&gt;*. No password is written in this documentation.
@@ -156,6 +167,7 @@ Only these flows cross the firewall between zones. Everything else is denied (de
 | SERVEURS | any | any | servers out, agents, NTP, backups | Serveurs vers tout |
 | ADMINISTRATION | any | any | administration | default allow LAN |
 | DMZ | SRV-AD | TCP/UDP 53 | DNS | DMZ vers DNS |
+| DMZ | SRV-AD | UDP 123 | time (NTP, v1.3) | DMZ vers NTP |
 | DMZ | LNX01 | TCP 80 | proxy → GLPI | DMZ vers GLPI |
 | DMZ | SIEM01 | TCP 1514, 1515 | Wazuh agent | DMZ vers SIEM |
 | DMZ | 10.2.0.0/24 | any | blocked + logged | Bloque DMZ vers le lab |

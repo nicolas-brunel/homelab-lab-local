@@ -1,0 +1,46 @@
+---
+- name: Time from the domain controller (chrony)
+  hosts: linux
+  become: true
+
+  vars:
+    ntp_server: "10.2.0.70"
+    lab_timezone: "Europe/Paris"
+
+  tasks:
+    - name: Install chrony (replaces systemd-timesyncd)
+      ansible.builtin.apt:
+        name: chrony
+        state: present
+        update_cache: true
+
+    - name: Set the time zone
+      community.general.timezone:
+        name: "{{ lab_timezone }}"
+
+    - name: Use SRV-AD as the preferred time source
+      ansible.builtin.copy:
+        dest: /etc/chrony/sources.d/lab.sources
+        content: "server {{ ntp_server }} iburst prefer\n"
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart chrony
+
+    - name: Remove the Ubuntu NTS pools (unauthenticated SRV-AD would never be selected)
+      ansible.builtin.file:
+        path: /etc/chrony/sources.d/ubuntu-ntp-pools.sources
+        state: absent
+      notify: Restart chrony
+
+    - name: Enable and start chrony
+      ansible.builtin.service:
+        name: chrony
+        state: started
+        enabled: true
+
+  handlers:
+    - name: Restart chrony
+      ansible.builtin.service:
+        name: chrony
+        state: restarted

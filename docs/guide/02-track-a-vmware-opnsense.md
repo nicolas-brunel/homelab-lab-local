@@ -138,12 +138,13 @@ Keep the automatic **Default allow LAN to any** rules (and the anti-lockout rule
 | # | Action | Proto | Source | Destination | Port | Log | Description |
 |---|---|---|---|---|---|---|---|
 | 1 | Pass | TCP/UDP | DMZ network | SRV_AD | PORT_DNS | | DMZ vers DNS |
-| 2 | Pass | TCP | DMZ network | LNX01 | PORT_HTTP | | DMZ vers GLPI |
-| 3 | Pass | TCP | DMZ network | SIEM01 | WAZUH_PORTS | | DMZ vers SIEM (agent Wazuh) |
-| 4 | Block | any | DMZ network | LAB_NETS | any | ✓ | Bloque DMZ vers le lab |
-| 5 | Pass | TCP | DMZ network | any | PORT_WEB | | DMZ vers Internet (web) |
+| 2 | Pass | UDP | DMZ network | SRV_AD | NTP (123) | ✓ | DMZ vers NTP (v1.3) |
+| 3 | Pass | TCP | DMZ network | LNX01 | PORT_HTTP | | DMZ vers GLPI |
+| 4 | Pass | TCP | DMZ network | SIEM01 | WAZUH_PORTS | | DMZ vers SIEM (agent Wazuh) |
+| 5 | Block | any | DMZ network | LAB_NETS | any | ✓ | Bloque DMZ vers le lab |
+| 6 | Pass | TCP | DMZ network | any | PORT_WEB | | DMZ vers Internet (web) |
 
-> 💡 **Why** — Rule 4 comes before rule 5, so "any" in rule 5 can only mean the Internet. DNS uses UDP and falls back to TCP for large answers, hence TCP/UDP.
+> 💡 **Why** — Rule 5 comes before rule 6, so "any" in rule 6 can only mean the Internet. Rule 2 (added in v1.3) lets PROXY01 take its time from the domain controller like every other server ([chapter 20.10](20-auto01-ansible.md#2010-linux-baseline-time-and-host-firewall-v13)). DNS uses UDP and falls back to TCP for large answers, hence TCP/UDP.
 
 ### 2A.6 DHCP relay
 

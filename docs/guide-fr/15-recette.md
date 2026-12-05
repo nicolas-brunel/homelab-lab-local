@@ -46,6 +46,11 @@ Déroulez cette liste après une reconstruction. Remplissez la colonne « Résul
 | 36 | Automatisation | `ssh -o PubkeyAuthentication=no nicolas@10.2.0.102` et `…@10.2.0.114` depuis le PC hôte | `Permission denied (publickey)` | |
 | 37 | Automatisation | liste des agents Wazuh après `ansible-playbook wazuh-agents.yml` | agents Linux gérés par Ansible en 4.14.11 (= manager) ; un deuxième passage ne change rien | |
 | 38 | Automatisation | `ansible-lint` dans le projet | `Passed … Profile 'production' was required, and it passed` | |
+| 39 | Heure | `ansible linux -m command -a "chronyc -n sources"` | `^* 10.2.0.70` sur les 4 hôtes Linux | |
+| 40 | Heure | `ansible-playbook chrony.yml` une deuxième fois · `timedatectl` | `changed=0` · Europe/Paris partout | |
+| 41 | Pare-feu local | `ansible linux -b -m command -a "ufw status numbered"` | actif sur les 4 hôtes, règles = `host_vars/` | |
+| 42 | Pare-feu local | `Test-NetConnection 10.2.0.102 -Port 55000` puis `-Port 443` depuis le PC hôte | False (ping True) · True | |
+| 43 | Pare-feu local | GLPI https://192.168.10.136 · agents Wazuh · `ansible-playbook ufw.yml` à nouveau | la page se charge · agents allumés actifs · `changed=0` | |
 
 ---
 

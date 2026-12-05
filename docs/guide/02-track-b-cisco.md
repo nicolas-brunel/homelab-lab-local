@@ -331,6 +331,7 @@ ip access-list extended ACL-DMZ
   permit tcp host 10.2.0.114 host 10.2.0.70 eq domain
   permit tcp host 10.2.0.114 host 10.2.0.72 eq www
   permit tcp host 10.2.0.114 host 10.2.0.102 range 1514 1515
+  permit udp host 10.2.0.114 host 10.2.0.70 eq ntp
   deny   ip any 10.2.0.0 0.0.0.255 log
   permit tcp host 10.2.0.114 any eq www
   permit tcp host 10.2.0.114 any eq 443
@@ -341,7 +342,7 @@ interface g0/0.40
   ip access-group ACL-DMZ in
 ```
 
-> 💡 **Why** — Same logic as the OPNsense DMZ rules: DNS, GLPI:80 and the SIEM agent ports are the only ways into the lab; the deny to 10.2.0.0/24 (logged) comes before the Internet permits; the final deny is implicit anyway but adding `log` makes it visible.
+> 💡 **Why** — Same logic as the OPNsense DMZ rules: DNS, GLPI:80, the SIEM agent ports and NTP to the DC (added in v1.3) are the only ways into the lab; the deny to 10.2.0.0/24 (logged) comes before the Internet permits; the final deny is implicit anyway but adding `log` makes it visible.
 
 ### 8B.3 SERVEURS and ADMINISTRATION
 

@@ -138,12 +138,13 @@ Gardez les règles automatiques **Default allow LAN to any** (et la règle anti-
 | # | Action | Proto | Source | Destination | Port | Log | Description |
 |---|---|---|---|---|---|---|---|
 | 1 | Pass | TCP/UDP | DMZ network | SRV_AD | PORT_DNS | | DMZ vers DNS |
-| 2 | Pass | TCP | DMZ network | LNX01 | PORT_HTTP | | DMZ vers GLPI |
-| 3 | Pass | TCP | DMZ network | SIEM01 | WAZUH_PORTS | | DMZ vers SIEM (agent Wazuh) |
-| 4 | Block | any | DMZ network | LAB_NETS | any | ✓ | Bloque DMZ vers le lab |
-| 5 | Pass | TCP | DMZ network | any | PORT_WEB | | DMZ vers Internet (web) |
+| 2 | Pass | UDP | DMZ network | SRV_AD | NTP (123) | ✓ | DMZ vers NTP (v1.3) |
+| 3 | Pass | TCP | DMZ network | LNX01 | PORT_HTTP | | DMZ vers GLPI |
+| 4 | Pass | TCP | DMZ network | SIEM01 | WAZUH_PORTS | | DMZ vers SIEM (agent Wazuh) |
+| 5 | Block | any | DMZ network | LAB_NETS | any | ✓ | Bloque DMZ vers le lab |
+| 6 | Pass | TCP | DMZ network | any | PORT_WEB | | DMZ vers Internet (web) |
 
-> 💡 **Pourquoi** — La règle 4 passe avant la règle 5 : le « any » de la règle 5 ne peut donc plus désigner qu'Internet. Le DNS utilise UDP et bascule en TCP pour les grosses réponses, d'où TCP/UDP.
+> 💡 **Pourquoi** — La règle 5 passe avant la règle 6 : le « any » de la règle 6 ne peut donc plus désigner qu'Internet. La règle 2 (ajoutée dans la v1.3) permet à PROXY01 de prendre l'heure sur le contrôleur de domaine comme tous les autres serveurs ([chapitre 20.10](20-auto01-ansible.md#2010-socle-linux--heure-et-pare-feu-local-v13)). Le DNS utilise UDP et bascule en TCP pour les grosses réponses, d'où TCP/UDP.
 
 ### 2A.6 Relais DHCP
 

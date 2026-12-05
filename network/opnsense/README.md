@@ -58,12 +58,13 @@ Rule 2 is a narrow exception (one host, two ports) placed above the block. Rule 
 | # | Action | Proto | Source | Destination | Port | Log | Description |
 |---|---|---|---|---|---|---|---|
 | 1 | Pass | TCP/UDP | DMZ network | SRV_AD | PORT_DNS |  | DMZ vers DNS |
-| 2 | Pass | TCP | DMZ network | LNX01 | PORT_HTTP |  | DMZ vers GLPI |
-| 3 | Pass | TCP | DMZ network | SIEM01 | WAZUH_PORTS |  | DMZ vers SIEM (agent Wazuh) |
-| 4 | Block | any | DMZ network | LAB_NETS | any | ✓ | Bloque DMZ vers le lab |
-| 5 | Pass | TCP | DMZ network | any | PORT_WEB |  | DMZ vers Internet (web) |
+| 2 | Pass | UDP | DMZ network | SRV_AD | NTP (123) | ✓ | DMZ vers NTP (v1.3) |
+| 3 | Pass | TCP | DMZ network | LNX01 | PORT_HTTP |  | DMZ vers GLPI |
+| 4 | Pass | TCP | DMZ network | SIEM01 | WAZUH_PORTS |  | DMZ vers SIEM (agent Wazuh) |
+| 5 | Block | any | DMZ network | LAB_NETS | any | ✓ | Bloque DMZ vers le lab |
+| 6 | Pass | TCP | DMZ network | any | PORT_WEB |  | DMZ vers Internet (web) |
 
-Rule 4 comes before rule 5, so *any* in rule 5 can only mean the Internet.
+Rule 5 comes before rule 6, so *any* in rule 6 can only mean the Internet. Rule 2 (v1.3) lets PROXY01 take its time from the domain controller.
 
 ## DHCP relay
 

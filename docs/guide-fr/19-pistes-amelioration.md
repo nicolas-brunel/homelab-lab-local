@@ -16,7 +16,8 @@
 | PC fixe avec 64 Go de RAM, ou mini PC sous Proxmox | faire tourner tout le lab en permanence ; vraies sauvegardes de VM |
 | Rôles Ansible (et collections d'Ansible Galaxy) | structure réutilisable et testable quand le projet grandit |
 | Ansible pour Windows (WinRM) : mises à jour, MSI de l'agent Wazuh | les agents Windows sont encore mis à niveau à la main (4.14.9 sur SRV-AD, FS01, CLT01, CA01) |
-| Playbooks chrony (heure depuis SRV-AD) et ufw sur chaque serveur Linux | même socle partout, dérive corrigée à chaque passage |
+| ~~Playbooks chrony et ufw sur chaque serveur Linux~~ | ✅ fait dans la v1.3 ([chapitre 20.10](20-auto01-ansible.md#2010-socle-linux--heure-et-pare-feu-local-v13)) |
+| Retirer avahi et cups de LNX01 ; lier l'API Wazuh à 127.0.0.1 | moins de services en écoute (aujourd'hui ils sont seulement bloqués par ufw) |
 | Durcir AUTO01 lui-même : ufw, phrase de passe sur la clé avec `ssh-agent`, règles Wazuh dédiées | le nœud de contrôle est la cible la plus précieuse du lab |
 | ansible-lint dans GitHub Actions | le contrôle qualité tourne à chaque push |
 

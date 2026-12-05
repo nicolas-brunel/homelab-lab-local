@@ -1,10 +1,10 @@
 # Partie 6 — Automatisation
 
-La version 1.2 ajoute un nœud de contrôle et gère les serveurs Linux avec Ansible au lieu de le faire à la main.
+La version 1.2 ajoute un nœud de contrôle et gère les serveurs Linux avec Ansible au lieu de le faire à la main. La version 1.3 complète leur socle commun : l'heure du contrôleur de domaine et un pare-feu local.
 
 # 20. AUTO01 — nœud de contrôle Ansible
 
-AUTO01 est un petit serveur Ubuntu sur le réseau ADMINISTRATION. Depuis lui, une seule commande met à jour tous les serveurs Linux, met à niveau les agents Wazuh et applique la politique SSH. Le projet lui-même est dans [`ansible/`](../../ansible/README.md) à la racine du dépôt.
+AUTO01 est un petit serveur Ubuntu sur le réseau ADMINISTRATION. Depuis lui, une seule commande met à jour tous les serveurs Linux, met à niveau les agents Wazuh et applique les politiques SSH, de temps et de pare-feu local. Le projet lui-même est dans [`ansible/`](../../ansible/README.md) à la racine du dépôt.
 
 ## 20.1 Conception
 
@@ -139,6 +139,8 @@ Ce sont deux mots de passe sudo **Linux** — aucun n'est le mot de passe web de
 | [`wazuh-agents.yml`](../../ansible/wazuh-agents.yml) | `linux` | version dans `vars` ; téléchargement unique sur AUTO01 (`delegate_to: localhost`, `run_once`) ; le `block` ne s'exécute que là où l'agent existe et est plus ancien (`version(…, '<')`) : copie → libérer → installer → bloquer ; un handler redémarre l'agent |
 | [`wazuh-agent-install.yml`](../../ansible/wazuh-agent-install.yml) | `admin` | `environment: WAZUH_MANAGER=10.2.0.102`, `WAZUH_AGENT_NAME` à partir de `inventory_hostname_short \| upper` ; blocage ; `systemd: enabled, started` |
 | [`ssh-hardening.yml`](../../ansible/ssh-hardening.yml) | `servers` | `authorized_key` pour le PC d'admin et AUTO01 **d'abord**, puis `copy` de [`sshd-hardening.conf`](../../ansible/files/sshd-hardening.conf) avec `validate: /usr/sbin/sshd -t -f %s` ; un handler *recharge* ssh |
+| [`chrony.yml`](../../ansible/chrony.yml) (v1.3) | `linux` | fuseau horaire, SRV-AD comme source de temps, pools NTS d'Ubuntu supprimés — [20.10](#2010-socle-linux--heure-et-pare-feu-local-v13) |
+| [`ufw.yml`](../../ansible/ufw.yml) (v1.3) | `linux` | règles lues dans `host_vars/<hôte>.yml`, règles trop larges supprimées, refus entrant par défaut — [20.10](#2010-socle-linux--heure-et-pare-feu-local-v13) |
 
 Lancez chaque nouveau playbook d'abord avec `--check --diff`, puis pour de vrai :
 
@@ -174,6 +176,60 @@ ansible-playbook ssh-hardening.yml
 Tests 33–38 de la [recette](15-recette.md) : ping des quatre hôtes, deuxième passage avec `changed=0`, sudo par le coffre, mots de passe refusés sur SIEM01 et PROXY01, agents Wazuh à la version du manager, `ansible-lint` validé.
 
 ![Agents Wazuh après la v1.2](../screenshots/wazuh-agents-v1.2.png)
+
+## 20.10 Socle Linux : heure et pare-feu local (v1.3)
+
+Deux playbooks de plus terminent le socle commun des serveurs Linux : la même source de temps partout, et un pare-feu local sur chaque serveur.
+
+### L'heure du contrôleur de domaine (`chrony.yml`)
+
+État constaté avant le playbook (`timedatectl`, `systemctl is-active chrony systemd-timesyncd`) :
+
+| Hôte | Fuseau | Service | Synchronisé |
+|---|---|---|---|
+| auto01 | **Etc/UTC** | chrony | oui (Internet) |
+| lnx01 | Europe/Paris | systemd-timesyncd | oui (Internet) |
+| proxy01 | Europe/Paris | systemd-timesyncd | **non** — la DMZ ne pouvait joindre aucun serveur de temps |
+| siem01 | Europe/Paris | chrony | oui — mais pas sur SRV-AD (voir plus bas) |
+
+1. OPNsense, **Firewall → Rules → DMZ** : Pass · UDP · DMZ network → SRV_AD · port NTP · journalisé · `DMZ vers NTP`, placée **au-dessus** de « Bloque DMZ vers le lab » ([2A.5](02-parcours-a-vmware-opnsense.md#2a5-règles-de-pare-feu)). Parcours B : `permit udp host 10.2.0.114 host 10.2.0.70 eq ntp` dans ACL-DMZ ([8B.2](02-parcours-b-cisco.md#8b2-dmz-vlan-40)).
+2. Playbook [`chrony.yml`](../../ansible/chrony.yml) : installe chrony (apt retire systemd-timesyncd), règle Europe/Paris, écrit `server 10.2.0.70 iburst prefer` dans `/etc/chrony/sources.d/lab.sources`, supprime `ubuntu-ntp-pools.sources`, un handler redémarre chrony.
+
+![Règle DMZ pour NTP](../screenshots/opnsense-dmz-ntp.png)
+
+> ⚠️ **Attention** — Sur Ubuntu 26.04, `chronyc sources` affichait `^? 10.2.0.70` alors que SRV-AD répondait (Reach 377). `chronyc -n selectdata` a donné la raison : Ubuntu livre des pools authentifiés NTS (Auth **Y**), le mode par défaut de chrony `authselectmode mix` leur donne *trust* et *require*, et le DC non authentifié (Auth **N**) reste à l'état **T**, jamais sélectionné. Windows ne fait pas de NTS, donc le fichier des pools est supprimé sur les membres du domaine : SRV-AD se synchronise sur pool.ntp.org, chaque membre sur SRV-AD — la hiérarchie de temps standard d'AD. SIEM01 était dans cet état depuis le chapitre 11 sans que personne ne le remarque.
+
+![Pourquoi SRV-AD n'était pas choisi](../screenshots/chrony-selectdata-nts.png)
+
+> ✅ **Vérification** — `ansible linux -m command -a "chronyc -n sources"` → `^* 10.2.0.70` sur les quatre hôtes (écart inférieur à 1 ms). Sur PROXY01, les pools Internet restent `^?` avec Reach 0 : la DMZ n'autorise le NTP que vers le DC. Un deuxième passage de `chrony.yml` → `changed=0`.
+
+![Tous les serveurs sur SRV-AD](../screenshots/chrony-sources.png)
+
+### Pare-feu local (`ufw.yml` + `host_vars/`)
+
+1. D'abord l'inventaire des ports en écoute, ensuite les règles : `ansible linux -b -m command -a "ss -tulnH"`. Constats : l'API Wazuh (55000) écoutait sur toutes les interfaces de SIEM01 ; LNX01 fait tourner avahi et cups (restes d'une installation de type poste de travail) et autorisait le port 80 depuis n'importe où.
+2. Un fichier de règles par hôte dans [`host_vars/`](../../ansible/host_vars/), un seul playbook pour tous ([`ufw.yml`](../../ansible/ufw.yml)) : règles d'autorisation (SSH en premier), suppression des règles trop larges, refus entrant / autorisation sortante par défaut, puis activation.
+
+| Hôte | Autorisé en entrée | Depuis |
+|---|---|---|
+| tous | 22/tcp | ADMINISTRATION 10.2.0.96/28 (AUTO01 en fait partie, Ansible garde donc l'accès) |
+| proxy01 | 443/tcp, 80/tcp | tout (publié par NAT ; 80 ne fait que rediriger) |
+| lnx01 | 80/tcp | 10.2.0.0/24 (PROXY01 et les utilisateurs) |
+| siem01 | 443/tcp · 1514–1515/tcp · 514/udp | ADMIN · 10.2.0.0/24 (agents de toutes les zones) · 10.2.0.97 (OPNsense) |
+
+3. `ansible-playbook ufw.yml --check --diff` sur tous les hôtes, puis pour de vrai **un hôte à la fois** avec `-l`, avec un test après chacun : PROXY01 (GLPI en HTTPS depuis l'hôte) → LNX01 (GLPI à nouveau) → SIEM01 (tableau de bord, agents actifs, aucun `UFW BLOCK` dans `journalctl -k`) → AUTO01.
+
+> ⚠️ **Attention** — Autorisez le SSH depuis le réseau d'où vous travaillez **avant** d'activer ufw, gardez la console VMware du serveur sous la main, et n'appliquez jamais une modification de pare-feu à tous les hôtes d'un coup.
+
+> ✅ **Vérification** — Depuis le PC hôte : `Test-NetConnection 10.2.0.102 -Port 55000` → `TcpTestSucceeded : False` (avec `PingSucceeded : True` : le serveur répond, c'est ufw qui refuse le port) ; `-Port 443` → `True`. GLPI se charge toujours sur https://192.168.10.136. Un deuxième passage de `ufw.yml` → `changed=0` sur les quatre hôtes.
+
+![Règles de SIEM01](../screenshots/ufw-siem01.png)
+
+![Bloqué et autorisé](../screenshots/ufw-proof-55000.png)
+
+![Deuxième passage](../screenshots/ufw-idempotent.png)
+
+Les tests 39–43 de la [recette](15-recette.md) couvrent cette section.
 
 ---
 

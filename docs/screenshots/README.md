@@ -1,10 +1,10 @@
 # Screenshots — the lab running
 
-Proof captures taken on the running lab (October 2026; automation in December 2026). Numbers in file names match the tests in [`../acceptance-tests.md`](../acceptance-tests.md).
+Proof captures taken on the running lab (October 2026; automation and Linux baseline in December 2026). Numbers in file names match the tests in [`../acceptance-tests.md`](../acceptance-tests.md).
 
 > Windows, VMware and some web interfaces are from a **French-language installation**; all documentation is in English.
 
-**Contents:** [Lab platform](#lab-platform) · [Network and firewall](#network-and-firewall) · [Active Directory and Group Policy](#active-directory-and-group-policy) · [File server and access control](#file-server-and-access-control) · [GLPI helpdesk](#glpi-helpdesk) · [SSH hardening and DMZ](#ssh-hardening-and-dmz) · [Backups and restore](#backups-and-restore) · [SIEM (Wazuh)](#siem-wazuh) · [PKI — v1.1](#pki--v11) · [Automation — v1.2](#automation--v12)
+**Contents:** [Lab platform](#lab-platform) · [Network and firewall](#network-and-firewall) · [Active Directory and Group Policy](#active-directory-and-group-policy) · [File server and access control](#file-server-and-access-control) · [GLPI helpdesk](#glpi-helpdesk) · [SSH hardening and DMZ](#ssh-hardening-and-dmz) · [Backups and restore](#backups-and-restore) · [SIEM (Wazuh)](#siem-wazuh) · [PKI — v1.1](#pki--v11) · [Automation — v1.2](#automation--v12) · [Linux baseline — v1.3](#linux-baseline--v13)
 
 ---
 
@@ -253,3 +253,31 @@ Internal certificate authority added to fix two weak points: LDAP in clear text 
 **Git history** of the project: one commit per feature.
 
 ![Git log](ansible-git-log.png)
+
+---
+
+## Linux baseline — v1.3
+
+**DMZ rule for NTP**: PROXY01 may reach the domain controller on UDP 123 only, placed above the block rule (first match wins).
+
+![DMZ vers NTP](opnsense-dmz-ntp.png)
+
+**Why SRV-AD was never selected on Ubuntu**: the NTS pools are authenticated (Auth Y) and trusted; the domain controller (Auth N) stays in state T.
+
+![chronyc selectdata](chrony-selectdata-nts.png)
+
+**After `chrony.yml`**: the four Linux servers are synchronised to SRV-AD (`^* 10.2.0.70`). PROXY01's internet pools stay unreachable — by design.
+
+![chronyc sources](chrony-sources.png)
+
+**Host firewall on SIEM01**: five rules, each with its reason; everything else is denied.
+
+![ufw SIEM01](ufw-siem01.png)
+
+**Proof from the admin PC**: the Wazuh API (55000) is refused while the server answers ping; the dashboard (443) is reachable.
+
+![Test-NetConnection](ufw-proof-55000.png)
+
+**Idempotence**: a full second run of `ufw.yml` changes nothing on the four hosts.
+
+![ufw second run](ufw-idempotent.png)

@@ -169,11 +169,13 @@ sudo apt install -y ufw
 sudo ufw default deny incoming
 sudo ufw default allow outgoing
 sudo ufw allow from 10.2.0.96/28 to any port 22 proto tcp
-sudo ufw allow 80/tcp
+sudo ufw allow from 10.2.0.0/24 to any port 80 proto tcp   # GLPI: proxy and users, not the whole world
 sudo ufw enable
 sudo ufw status verbose
 sudo ss -tlnp            # MariaDB 3306 sur 127.0.0.1 uniquement
 ```
+
+> 📝 **Note** — Depuis la v1.3, ce pare-feu est géré par Ansible (`ufw.yml`, [chapitre 20.10](20-auto01-ansible.md#2010-socle-linux--heure-et-pare-feu-local-v13)) : le port 80 n'est ouvert qu'au lab (10.2.0.0/24) — PROXY01 et les utilisateurs — au lieu de partout.
 
 > ✅ **Vérification** — Depuis CLT01 : GLPI s'ouvre ; `Test-NetConnection 10.2.0.72 -Port 22` → False. Depuis l'hôte : SSH fonctionne avec la clé.
 

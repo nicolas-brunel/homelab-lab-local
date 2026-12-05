@@ -1,0 +1,43 @@
+---
+- name: Host firewall (ufw)
+  hosts: linux
+  become: true
+
+  tasks:
+    - name: Install ufw
+      ansible.builtin.apt:
+        name: ufw
+        state: present
+
+    - name: Allow the flows this host needs (SSH first)
+      community.general.ufw:
+        rule: allow
+        port: "{{ item.port }}"
+        proto: "{{ item.proto }}"
+        from_ip: "{{ item.from }}"
+        comment: "{{ item.comment }}"
+      loop: "{{ ufw_rules }}"
+      loop_control:
+        label: "{{ item.comment }}"
+
+    - name: Remove rules that are too broad
+      community.general.ufw:
+        rule: allow
+        port: "{{ item.port }}"
+        proto: "{{ item.proto }}"
+        delete: true
+      loop: "{{ ufw_delete | default([]) }}"
+      loop_control:
+        label: "{{ item.port }}/{{ item.proto }} from anywhere"
+
+    - name: Deny incoming, allow outgoing by default
+      community.general.ufw:
+        default: "{{ item.policy }}"
+        direction: "{{ item.direction }}"
+      loop:
+        - { direction: incoming, policy: deny }
+        - { direction: outgoing, policy: allow }
+
+    - name: Enable ufw
+      community.general.ufw:
+        state: enabled

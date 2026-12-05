@@ -12,7 +12,7 @@
 | Réseau, parcours B | Routeur Cisco + switch manageable + serveur Proxmox (même plan IP, pratique CCNA) |
 | Machines virtuelles | 10 (pare-feu, contrôleur de domaine, autorité de certification, SIEM, NAS, serveur de fichiers, serveur GLPI, reverse proxy, client, nœud de contrôle Ansible) |
 | Basé sur | le projet TSSR « NovaTech », refait seul à la maison |
-| Version | 1.2 — décembre 2026 (v1.1 : ajout de la PKI · v1.2 : automatisation Ansible, Wazuh 4.14.11) |
+| Version | 1.3 — décembre 2026 (v1.1 : PKI · v1.2 : automatisation Ansible, Wazuh 4.14.11 · v1.3 : heure du DC et pare-feu locaux) |
 
 > 📝 **Note** — Aucun mot de passe n'est écrit dans ce guide. Chaque compte renvoie à son entrée dans le gestionnaire de mots de passe (KeePass/Bitwarden). Les adresses MAC sont celles de la version actuelle : VMware en génère de nouvelles si vous recréez les VM, mettez donc le tableau d'inventaire à jour après une reconstruction.
 
@@ -122,4 +122,4 @@ Les deux parcours donnent le même plan IP, les mêmes passerelles, zones et rè
 | 13 | GLPI en service : profils, tickets, base de connaissances | 8 |
 | 14 | PKI : CA01, modèles, inscription automatique, LDAPS, certificats de confiance, supervision de l'AC | 3, 8, 11, 12 |
 | 15–19 | Recette, procédures, problèmes connus, politiques, améliorations | tout |
-| 20 | AUTO01 : Ansible, clés SSH, coffre, playbooks (mises à jour, agents Wazuh, durcissement SSH), lint | 8, 11, 12 |
+| 20 | AUTO01 : Ansible, clés SSH, coffre, playbooks (mises à jour, agents Wazuh, durcissement SSH, chrony, ufw), lint | 8, 11, 12 |
