@@ -1,6 +1,6 @@
 # Part 6 — Automation
 
-Version 1.2 adds a control node and manages the Linux servers with Ansible instead of by hand. Version 1.3 completes their common baseline: time from the domain controller and a host firewall.
+Version 1.2 adds a control node and manages the Linux servers with Ansible instead of by hand. Version 1.3 completes their common baseline: time from the domain controller and a host firewall. Version 1.4 removes unneeded listening services, adds CI on GitHub and brings every Wazuh agent to the manager's version.
 
 # 20. AUTO01 — Ansible control node
 
@@ -140,6 +140,7 @@ Both are **Linux** sudo passwords — none of them is the Wazuh web password.
 | [`wazuh-agent-install.yml`](../../ansible/wazuh-agent-install.yml) | `admin` | `environment: WAZUH_MANAGER=10.2.0.102`, `WAZUH_AGENT_NAME` from `inventory_hostname_short \| upper`; hold; `systemd: enabled, started` |
 | [`ssh-hardening.yml`](../../ansible/ssh-hardening.yml) | `servers` | `authorized_key` for the admin PC and AUTO01 **first**, then `copy` of [`sshd-hardening.conf`](../../ansible/files/sshd-hardening.conf) with `validate: /usr/sbin/sshd -t -f %s`; handler *reloads* ssh |
 | [`chrony.yml`](../../ansible/chrony.yml) (v1.3) | `linux` | time zone, SRV-AD as time source, Ubuntu NTS pools removed — [20.10](#2010-linux-baseline-time-and-host-firewall-v13) |
+| [`reduce-surface.yml`](../../ansible/reduce-surface.yml) (v1.4) | lnx01, siem01 | avahi and cups masked on LNX01, Wazuh API bound to 127.0.0.1 — [20.11](#2011-attack-surface-ci-and-agent-versions-v14) |
 | [`ufw.yml`](../../ansible/ufw.yml) (v1.3) | `linux` | rules read from `host_vars/<host>.yml`, too-broad rules deleted, deny incoming by default — [20.10](#2010-linux-baseline-time-and-host-firewall-v13) |
 
 Run each new playbook with `--check --diff` first, then for real:
@@ -230,6 +231,54 @@ State found before the playbook (`timedatectl`, `systemctl is-active chrony syst
 ![Second run](../screenshots/ufw-idempotent.png)
 
 Tests 39–43 of the [acceptance tests](15-acceptance-tests.md) cover this section.
+
+## 20.11 Attack surface, CI and agent versions (v1.4)
+
+### Fewer listening services (`reduce-surface.yml`)
+
+The port inventory of 20.10 showed two services that ufw blocks but that should not listen at all:
+
+| Host | Found | Fix in [`reduce-surface.yml`](../../ansible/reduce-surface.yml) |
+|---|---|---|
+| LNX01 | avahi (mDNS, 5353/udp + random UDP ports) and cups (printing, 631) — left from a desktop-style install | `systemd_service`: stopped, disabled and **masked** — sockets first, otherwise socket activation restarts the service. Masking rather than `apt remove`: on Debian, removing cups can pull desktop packages with it; masking is clean and reversible |
+| SIEM01 | Wazuh API on `0.0.0.0:55000` and `[::]:55000` | `lineinfile` on `/var/ossec/api/configuration/api.yaml`: the commented default `# host: ['0.0.0.0', '::']` becomes `host: ['127.0.0.1']` (`backup: true`), handler restarts wazuh-manager. The dashboard already uses `https://127.0.0.1:55000` |
+
+> ✅ **Check** — `ansible lnx01.lab.local,siem01.lab.local -b -m command -a "ss -tulnH"`: LNX01 exposes only 22 and 80 (MariaDB 3306 and chrony 323 stay on 127.0.0.1); SIEM01 shows `127.0.0.1:55000`. Dashboard → **Dashboard management → Server APIs**: *Online*. Second run → `changed=0`.
+
+![After reduce-surface.yml](../screenshots/reduce-surface-ss.png)
+
+> 💡 **Why** — Defence in depth: ufw already blocked these ports; now nothing listens behind them, so a firewall mistake later exposes nothing.
+
+### ansible-lint on GitHub (CI)
+
+[`.github/workflows/ansible-lint.yml`](../../.github/workflows/ansible-lint.yml) runs `ansible-lint` (production profile, from `ansible/.ansible-lint`) on GitHub's servers at every push that touches `ansible/`:
+
+1. `actions/checkout@v5`, `actions/setup-python@v6` (Node 24 — the v4/v5 versions raise a Node 20 deprecation warning);
+2. `pip install ansible-core ansible-lint`, then `ansible-galaxy collection install -r ansible/requirements.yml` (community.general, ansible.posix);
+3. a **dummy** `~/.vault_pass`: `ansible.cfg` points to it and Ansible stops if it is missing; it decrypts nothing, since no vault file is in the repository;
+4. `ansible-lint` in `ansible/`.
+
+The badge at the top of [`ansible/README.md`](../../ansible/README.md) shows the live result.
+
+![CI runs](../screenshots/ci-ansible-lint-green.png)
+
+### Every agent on the manager's version (`agent_upgrade`)
+
+The Linux agents were upgraded with Ansible (20.7). The Windows agents and NAS01 (not in the Ansible inventory) are upgraded **from the manager**: it downloads the signed package (WPK) and pushes it to each agent over its existing connection.
+
+```bash
+sudo /var/ossec/bin/agent_upgrade -l              # outdated agents (read-only)
+sudo /var/ossec/bin/agent_upgrade -a 001 005 007  # IDs separated by spaces
+sudo /var/ossec/bin/agent_upgrade -l              # → "All agents are updated."
+```
+
+> ⚠️ **Watch out** — The agents must be **active** (error 1707 otherwise), and the IDs are separated by **spaces**: `-a 001,005,007` is read as one agent that does not exist (error 1701). On a 32 GB laptop, upgrade in rounds (SRV-AD + CA01 + NAS01, then FS01 + CLT01) instead of starting every VM at once — see [chapter 18](18-snapshot-backup-policy.md).
+
+> ✅ **Check** — Endpoints: the 8 agents on **v4.14.11**, no red version dot; *Upgrade tasks: 5 Done*.
+
+![All agents on 4.14.11](../screenshots/wazuh-agents-4.14.11-all.png)
+
+Tests 44–46 of the [acceptance tests](15-acceptance-tests.md) cover this section.
 
 ---
 

@@ -15,11 +15,12 @@
 | Désactiver partout SSH root et les mots de passe ; clés uniquement | ✅ fait pour les serveurs Linux dans la v1.2 (`ssh-hardening.yml`, [chapitre 20](20-auto01-ansible.md)) ; reste NAS01 |
 | PC fixe avec 64 Go de RAM, ou mini PC sous Proxmox | faire tourner tout le lab en permanence ; vraies sauvegardes de VM |
 | Rôles Ansible (et collections d'Ansible Galaxy) | structure réutilisable et testable quand le projet grandit |
-| Ansible pour Windows (WinRM) : mises à jour, MSI de l'agent Wazuh | les agents Windows sont encore mis à niveau à la main (4.14.9 sur SRV-AD, FS01, CLT01, CA01) |
+| Ansible pour Windows (WinRM en HTTPS, certificat de LAB-ROOT-CA) : mises à jour | correctifs Windows depuis le même outil (les agents sont désormais mis à niveau depuis le manager, v1.4) |
 | ~~Playbooks chrony et ufw sur chaque serveur Linux~~ | ✅ fait dans la v1.3 ([chapitre 20.10](20-auto01-ansible.md#2010-socle-linux--heure-et-pare-feu-local-v13)) |
-| Retirer avahi et cups de LNX01 ; lier l'API Wazuh à 127.0.0.1 | moins de services en écoute (aujourd'hui ils sont seulement bloqués par ufw) |
+| ~~Retirer avahi et cups de LNX01 ; lier l'API Wazuh à 127.0.0.1~~ | ✅ fait dans la v1.4 (`reduce-surface.yml`) |
 | Durcir AUTO01 lui-même : ufw, phrase de passe sur la clé avec `ssh-agent`, règles Wazuh dédiées | le nœud de contrôle est la cible la plus précieuse du lab |
-| ansible-lint dans GitHub Actions | le contrôle qualité tourne à chaque push |
+| ~~ansible-lint dans GitHub Actions~~ | ✅ fait dans la v1.4 |
+| Un PC fixe avec plus de RAM, ou moins de VM par session | le portable a gelé deux fois avec 7 VM (SIEM01 et NAS01 abîmés) |
 
 Voir aussi le [ROADMAP.md](../../ROADMAP.md) du dépôt (en anglais).
 

@@ -31,7 +31,7 @@ Périmètre, matériel et les trois schémas du lab.
 
 ### Budget RAM
 
-Lancer toutes les VM en même temps remplit le portable (≈97 % de RAM au repos avec les 8 premières VM). Travaillez par scénario : base = OPNsense + SRV-AD, puis ajoutez seulement ce dont la tâche a besoin.
+Lancer toutes les VM en même temps remplit le portable (≈97 % de RAM au repos avec les 8 premières VM) et peut le geler — deux fois en décembre 2026 avec 7 VM, ce qui en a abîmé deux ([chapitre 18](18-politique-snapshots-sauvegardes.md)). Travaillez par scénario : base = OPNsense + SRV-AD, puis ajoutez seulement ce dont la tâche a besoin.
 
 | VM | RAM | vCPU | Disque(s) |
 |---|---|---|---|

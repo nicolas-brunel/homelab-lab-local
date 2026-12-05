@@ -51,6 +51,10 @@ Real issues met while building this lab — useful as diagnosis examples. The re
 | Ubuntu 26.04: `chronyc sources` → `^? 10.2.0.70` although SRV-AD answers | NTS pools shipped by Ubuntu + `authselectmode mix`: the unauthenticated DC stays in state T | remove `sources.d/ubuntu-ntp-pools.sources` (`chrony.yml`) |
 | PROXY01 `NTPSynchronized=no` | the DMZ could not reach any time server | OPNsense rule "DMZ vers NTP" (UDP 123 → SRV-AD) above the block |
 | AUTO01 one hour behind the logs of the other servers | time zone left on Etc/UTC at install | `chrony.yml` sets Europe/Paris everywhere |
+| `agent_upgrade -a 001,005,007`: "Error 1701 - Agent does not exist" | IDs must be separated by spaces | `agent_upgrade -a 001 005 007` |
+| Dashboard "No API available"; `agent_upgrade`: "Could not connect to wdb socket" although wazuh-db is running | `queue/db/000.db` (the manager's own database) corrupted by a host freeze: "database disk image is malformed" | stop the manager, move `000.db*` aside, start: wazuh-db recreates it |
+| NAS01 stops in `(initramfs)`: "UNEXPECTED INCONSISTENCY; RUN fsck MANUALLY" | root filesystem damaged by a host freeze | `fsck -y /dev/sda1` (console in QWERTY); `dpkg -V` then showed `/etc` files lost → snapshot revert |
+| The laptop freezes with 7 VMs running | ≈18–23 GB of VM RAM on 30.8 GB usable, plus Windows and the browser | at most ≈5 VMs at once; work in rounds |
 
 ---
 

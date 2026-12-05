@@ -12,7 +12,7 @@
 | Network, track B | Cisco router + managed switch + Proxmox server (same IP plan, CCNA practice) |
 | Virtual machines | 10 (firewall, domain controller, certificate authority, SIEM, NAS, file server, GLPI server, reverse proxy, client, Ansible control node) |
 | Based on | the TSSR "NovaTech" project, rebuilt alone at home |
-| Version | 1.3 — December 2026 (v1.1: PKI · v1.2: Ansible automation, Wazuh 4.14.11 · v1.3: time from the DC and host firewalls) |
+| Version | 1.4 — December 2026 (v1.1: PKI · v1.2: Ansible automation, Wazuh 4.14.11 · v1.3: time from the DC and host firewalls · v1.4: attack surface, CI, all agents current) |
 
 > 📝 **Note** — No password is written in this guide. Every account points to its entry in the password manager (KeePass/Bitwarden). MAC addresses are those of the current build: VMware generates new ones if you rebuild the VMs, so update the inventory table after a rebuild.
 
@@ -122,4 +122,4 @@ Both tracks give the same IP plan, gateways, zones and rules. After your network
 | 13 | GLPI in use: profiles, tickets, knowledge base | 8 |
 | 14 | PKI: CA01, templates, auto-enrollment, LDAPS, trusted certificates, CA monitoring | 3, 8, 11, 12 |
 | 15–19 | Tests, procedures, known problems, policies, improvements | all |
-| 20 | AUTO01: Ansible, SSH keys, Vault, playbooks (updates, Wazuh agents, SSH hardening, chrony, ufw), lint | 8, 11, 12 |
+| 20 | AUTO01: Ansible, SSH keys, Vault, playbooks (updates, Wazuh agents, SSH hardening, chrony, ufw, attack surface), lint, CI | 8, 11, 12 |

@@ -1,6 +1,6 @@
 # Partie 6 — Automatisation
 
-La version 1.2 ajoute un nœud de contrôle et gère les serveurs Linux avec Ansible au lieu de le faire à la main. La version 1.3 complète leur socle commun : l'heure du contrôleur de domaine et un pare-feu local.
+La version 1.2 ajoute un nœud de contrôle et gère les serveurs Linux avec Ansible au lieu de le faire à la main. La version 1.3 complète leur socle commun : l'heure du contrôleur de domaine et un pare-feu local. La version 1.4 retire les services en écoute inutiles, ajoute une CI sur GitHub et amène chaque agent Wazuh à la version du manager.
 
 # 20. AUTO01 — nœud de contrôle Ansible
 
@@ -140,6 +140,7 @@ Ce sont deux mots de passe sudo **Linux** — aucun n'est le mot de passe web de
 | [`wazuh-agent-install.yml`](../../ansible/wazuh-agent-install.yml) | `admin` | `environment: WAZUH_MANAGER=10.2.0.102`, `WAZUH_AGENT_NAME` à partir de `inventory_hostname_short \| upper` ; blocage ; `systemd: enabled, started` |
 | [`ssh-hardening.yml`](../../ansible/ssh-hardening.yml) | `servers` | `authorized_key` pour le PC d'admin et AUTO01 **d'abord**, puis `copy` de [`sshd-hardening.conf`](../../ansible/files/sshd-hardening.conf) avec `validate: /usr/sbin/sshd -t -f %s` ; un handler *recharge* ssh |
 | [`chrony.yml`](../../ansible/chrony.yml) (v1.3) | `linux` | fuseau horaire, SRV-AD comme source de temps, pools NTS d'Ubuntu supprimés — [20.10](#2010-socle-linux--heure-et-pare-feu-local-v13) |
+| [`reduce-surface.yml`](../../ansible/reduce-surface.yml) (v1.4) | lnx01, siem01 | avahi et cups masqués sur LNX01, API Wazuh liée à 127.0.0.1 — [20.11](#2011-surface-dattaque-ci-et-versions-des-agents-v14) |
 | [`ufw.yml`](../../ansible/ufw.yml) (v1.3) | `linux` | règles lues dans `host_vars/<hôte>.yml`, règles trop larges supprimées, refus entrant par défaut — [20.10](#2010-socle-linux--heure-et-pare-feu-local-v13) |
 
 Lancez chaque nouveau playbook d'abord avec `--check --diff`, puis pour de vrai :
@@ -230,6 +231,54 @@ Deux playbooks de plus terminent le socle commun des serveurs Linux : la même s
 ![Deuxième passage](../screenshots/ufw-idempotent.png)
 
 Les tests 39–43 de la [recette](15-recette.md) couvrent cette section.
+
+## 20.11 Surface d'attaque, CI et versions des agents (v1.4)
+
+### Moins de services en écoute (`reduce-surface.yml`)
+
+L'inventaire des ports du 20.10 a montré deux services qu'ufw bloque mais qui ne devraient pas écouter du tout :
+
+| Hôte | Constat | Correction dans [`reduce-surface.yml`](../../ansible/reduce-surface.yml) |
+|---|---|---|
+| LNX01 | avahi (mDNS, 5353/udp + ports UDP aléatoires) et cups (impression, 631) — restes d'une installation de type poste de travail | `systemd_service` : arrêtés, désactivés et **masqués** — les sockets d'abord, sinon l'activation par socket relance le service. Masquer plutôt que `apt remove` : sur Debian, retirer cups peut emporter des paquets du bureau ; le masquage est propre et réversible |
+| SIEM01 | API Wazuh sur `0.0.0.0:55000` et `[::]:55000` | `lineinfile` sur `/var/ossec/api/configuration/api.yaml` : la valeur par défaut commentée `# host: ['0.0.0.0', '::']` devient `host: ['127.0.0.1']` (`backup: true`), un handler redémarre wazuh-manager. Le tableau de bord utilise déjà `https://127.0.0.1:55000` |
+
+> ✅ **Vérification** — `ansible lnx01.lab.local,siem01.lab.local -b -m command -a "ss -tulnH"` : LNX01 n'expose plus que 22 et 80 (MariaDB 3306 et chrony 323 restent sur 127.0.0.1) ; SIEM01 affiche `127.0.0.1:55000`. Tableau de bord → **Dashboard management → Server APIs** : *Online*. Deuxième passage → `changed=0`.
+
+![Après reduce-surface.yml](../screenshots/reduce-surface-ss.png)
+
+> 💡 **Pourquoi** — Défense en profondeur : ufw bloquait déjà ces ports ; désormais plus rien n'écoute derrière, donc une future erreur de pare-feu n'exposerait rien.
+
+### ansible-lint sur GitHub (CI)
+
+[`.github/workflows/ansible-lint.yml`](../../.github/workflows/ansible-lint.yml) lance `ansible-lint` (profil production, depuis `ansible/.ansible-lint`) sur les serveurs de GitHub à chaque push qui touche `ansible/` :
+
+1. `actions/checkout@v5`, `actions/setup-python@v6` (Node 24 — les versions v4/v5 lèvent un avertissement d'obsolescence de Node 20) ;
+2. `pip install ansible-core ansible-lint`, puis `ansible-galaxy collection install -r ansible/requirements.yml` (community.general, ansible.posix) ;
+3. un `~/.vault_pass` **factice** : `ansible.cfg` y fait référence et Ansible s'arrête s'il manque ; il ne déchiffre rien, puisqu'aucun fichier de coffre n'est dans le dépôt ;
+4. `ansible-lint` dans `ansible/`.
+
+Le badge en haut de [`ansible/README.md`](../../ansible/README.md) affiche le résultat en direct.
+
+![Exécutions de la CI](../screenshots/ci-ansible-lint-green.png)
+
+### Tous les agents à la version du manager (`agent_upgrade`)
+
+Les agents Linux ont été mis à niveau avec Ansible (20.7). Les agents Windows et NAS01 (hors de l'inventaire Ansible) sont mis à niveau **depuis le manager** : il télécharge le paquet signé (WPK) et le pousse à chaque agent par sa connexion existante.
+
+```bash
+sudo /var/ossec/bin/agent_upgrade -l              # agents obsolètes (lecture seule)
+sudo /var/ossec/bin/agent_upgrade -a 001 005 007  # identifiants séparés par des espaces
+sudo /var/ossec/bin/agent_upgrade -l              # → « All agents are updated. »
+```
+
+> ⚠️ **Attention** — Les agents doivent être **actifs** (sinon erreur 1707), et les identifiants sont séparés par des **espaces** : `-a 001,005,007` est lu comme un seul agent qui n'existe pas (erreur 1701). Sur un portable de 32 Go, procédez par vagues (SRV-AD + CA01 + NAS01, puis FS01 + CLT01) au lieu de démarrer toutes les VM d'un coup — voir le [chapitre 18](18-politique-snapshots-sauvegardes.md).
+
+> ✅ **Vérification** — Endpoints : les 8 agents en **v4.14.11**, plus de point rouge sur la version ; *Upgrade tasks : 5 Done*.
+
+![Tous les agents en 4.14.11](../screenshots/wazuh-agents-4.14.11-all.png)
+
+Les tests 44–46 de la [recette](15-recette.md) couvrent cette section.
 
 ---
 

@@ -1,0 +1,37 @@
+---
+- name: LNX01 - no desktop services on a server (mDNS, printing)
+  hosts: lnx01.lab.local
+  become: true
+
+  tasks:
+    - name: Stop, disable and mask avahi and cups (sockets first)
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        state: stopped
+        enabled: false
+        masked: true
+      loop:
+        - avahi-daemon.socket
+        - avahi-daemon.service
+        - cups.socket
+        - cups.service
+        - cups-browsed.service
+
+- name: SIEM01 - Wazuh API on localhost only (the dashboard is local)
+  hosts: siem01.lab.local
+  become: true
+
+  tasks:
+    - name: Bind the Wazuh API to 127.0.0.1
+      ansible.builtin.lineinfile:
+        path: /var/ossec/api/configuration/api.yaml
+        regexp: '^#? ?host:'
+        line: "host: ['127.0.0.1']"
+        backup: true
+      notify: Restart Wazuh manager
+
+  handlers:
+    - name: Restart Wazuh manager
+      ansible.builtin.service:
+        name: wazuh-manager
+        state: restarted

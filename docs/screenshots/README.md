@@ -1,10 +1,10 @@
 # Screenshots — the lab running
 
-Proof captures taken on the running lab (October 2026; automation and Linux baseline in December 2026). Numbers in file names match the tests in [`../acceptance-tests.md`](../acceptance-tests.md).
+Proof captures taken on the running lab (October 2026; automation, Linux baseline and v1.4 in December 2026). Numbers in file names match the tests in [`../acceptance-tests.md`](../acceptance-tests.md).
 
 > Windows, VMware and some web interfaces are from a **French-language installation**; all documentation is in English.
 
-**Contents:** [Lab platform](#lab-platform) · [Network and firewall](#network-and-firewall) · [Active Directory and Group Policy](#active-directory-and-group-policy) · [File server and access control](#file-server-and-access-control) · [GLPI helpdesk](#glpi-helpdesk) · [SSH hardening and DMZ](#ssh-hardening-and-dmz) · [Backups and restore](#backups-and-restore) · [SIEM (Wazuh)](#siem-wazuh) · [PKI — v1.1](#pki--v11) · [Automation — v1.2](#automation--v12) · [Linux baseline — v1.3](#linux-baseline--v13)
+**Contents:** [Lab platform](#lab-platform) · [Network and firewall](#network-and-firewall) · [Active Directory and Group Policy](#active-directory-and-group-policy) · [File server and access control](#file-server-and-access-control) · [GLPI helpdesk](#glpi-helpdesk) · [SSH hardening and DMZ](#ssh-hardening-and-dmz) · [Backups and restore](#backups-and-restore) · [SIEM (Wazuh)](#siem-wazuh) · [PKI — v1.1](#pki--v11) · [Automation — v1.2](#automation--v12) · [Linux baseline — v1.3](#linux-baseline--v13) · [Attack surface, CI and agents — v1.4](#attack-surface-ci-and-agents--v14)
 
 ---
 
@@ -281,3 +281,23 @@ Internal certificate authority added to fix two weak points: LDAP in clear text 
 **Idempotence**: a full second run of `ufw.yml` changes nothing on the four hosts.
 
 ![ufw second run](ufw-idempotent.png)
+
+---
+
+## Attack surface, CI and agents — v1.4
+
+**Fewer listening services**: after `reduce-surface.yml`, LNX01 exposes only SSH and HTTP; the Wazuh API listens on 127.0.0.1 only.
+
+![ss after reduce-surface](reduce-surface-ss.png)
+
+**CI**: every change to `ansible/` is linted on GitHub; all runs green.
+
+![GitHub Actions](ci-ansible-lint-green.png)
+
+**All 8 agents active and on the manager's version** (4.14.11): Linux agents with Ansible, Windows and NAS01 from the manager with `agent_upgrade`.
+
+![All agents 4.14.11](wazuh-agents-4.14.11-all.png)
+
+**Incident on the way**: after a host freeze, NAS01's system disk needed a manual `fsck` from the emergency shell. The disk was repaired, but system files had been lost, so NAS01 was reverted to a snapshot (see the troubleshooting log).
+
+![NAS01 fsck](nas01-fsck.png)

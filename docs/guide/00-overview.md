@@ -31,7 +31,7 @@ Scope, hardware, and the three diagrams of the lab.
 
 ### RAM budget
 
-Running every VM at once fills the laptop (≈97% RAM at idle with the first 8 VMs). Work by scenario: base = OPNsense + SRV-AD, then add only what the task needs.
+Running every VM at once fills the laptop (≈97% RAM at idle with the first 8 VMs) and can freeze it — twice in December 2026 with 7 VMs, which damaged two of them ([chapter 18](18-snapshot-backup-policy.md)). Work by scenario: base = OPNsense + SRV-AD, then add only what the task needs.
 
 | VM | RAM | vCPU | Disk(s) |
 |---|---|---|---|

@@ -1,6 +1,6 @@
 # Troubleshooting log
 
-Real problems met while building this lab (52 entries), with the cause found and the fix applied. Most of them are classic issues that also happen in production environments.
+Real problems met while building this lab (56 entries), with the cause found and the fix applied. Most of them are classic issues that also happen in production environments.
 
 | Symptom | Cause | Fix |
 |---|---|---|
@@ -85,6 +85,17 @@ Three problems found while enforcing the time source and host firewalls with Ans
 | SIEM01 and AUTO01: `chronyc sources` → `^? 10.2.0.70` although SRV-AD answers (Reach 377); the selected source is an internet server | Ubuntu 26.04 ships NTS-authenticated pools (`sources.d/ubuntu-ntp-pools.sources`); with chrony's default `authselectmode mix` they get *trust/require* and the unauthenticated DC stays in state **T** (`chronyc -n selectdata`). Windows has no NTS. SIEM01 had been like this since its install | remove the pools file on domain members (`chrony.yml`): SRV-AD → `^*` on every Linux server |
 | PROXY01 `NTPSynchronized=no` | the DMZ rules allowed DNS to the DC and web to the internet, but no NTP at all | OPNsense rule "DMZ vers NTP" (UDP 123 → SRV_AD, logged) **above** "Bloque DMZ vers le lab"; track B: `permit udp host 10.2.0.114 host 10.2.0.70 eq ntp` before the deny |
 | AUTO01 timestamps one hour behind the other servers | time zone left on `Etc/UTC` by the installer | `community.general.timezone` in `chrony.yml`: Europe/Paris everywhere |
+
+## Found while finishing the automation (v1.4, December 2026)
+
+Four problems met while upgrading the last Wazuh agents — three of them caused by the host laptop freezing with too many VMs running.
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `agent_upgrade -a 001,005,007` → "Error 1701 - Agent does not exist" | the option takes IDs **separated by spaces**; the comma list was read as one agent ID | `agent_upgrade -a 001 005 007`; an inactive agent is refused with error 1707 |
+| Wazuh dashboard "[API connection] No API available"; `agent_upgrade -l` → "Could not connect to wdb socket: Connection refused" while `wazuh-control status` shows wazuh-db **running** | after a host freeze, `queue/db/000.db` (the manager's own agent database: its FIM, rootcheck, inventory) was corrupted — the log showed `SQLite: database disk image is malformed` only after a restart; wazuh-db had started but never served its socket | stop wazuh-manager, move `000.db*` to `/root/wazuh-db-corrupt/`, start: wazuh-db recreates it and the next scans refill it. Indexer checked `green` afterwards |
+| NAS01 stops at boot in `(initramfs)`: "UNEXPECTED INCONSISTENCY; RUN fsck MANUALLY", "directory corrupted" | the root filesystem was being written when the host froze | `fsck -y /dev/sda1` until "clean" (the emergency console is in QWERTY: `/` is on the `!` key). It booted, but `dpkg -V` then listed `/etc/default`, `/etc/udev`, `/etc/dbus-1`… as **missing** (moved to `lost+found`) → snapshot revert instead of a partial repair. RAID 1 data disks were intact (`[UU]`) |
+| The host laptop freezes; a forced power-off is needed | 7 VMs running (≈18–23 GB of VM RAM on 30.8 GB usable) plus Windows and the browser | at most ≈5 VMs at once; upgrade or test in rounds; after a freeze, check every VM that was running (chapter 18 of the guide) |
 
 ## Method used
 

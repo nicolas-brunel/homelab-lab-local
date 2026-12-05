@@ -51,6 +51,9 @@ Run this list after a rebuild. Fill the "Result" column and keep a screenshot of
 | 41 | Host firewall | `ansible linux -b -m command -a "ufw status numbered"` | active on the 4 hosts, rules = `host_vars/` | |
 | 42 | Host firewall | `Test-NetConnection 10.2.0.102 -Port 55000` then `-Port 443` from the host PC | False (ping True) · True | |
 | 43 | Host firewall | GLPI https://192.168.10.136 · Wazuh agents · `ansible-playbook ufw.yml` again | page loads · running agents active · `changed=0` | |
+| 44 | Attack surface | `ansible lnx01.lab.local,siem01.lab.local -b -m command -a "ss -tulnH"` | LNX01: only 22 and 80 outside · SIEM01: `127.0.0.1:55000` | |
+| 45 | CI | GitHub → **Actions** after a change in `ansible/` · badge in `ansible/README.md` | run ✅ green, no annotation · badge "passing" | |
+| 46 | SIEM | `sudo /var/ossec/bin/agent_upgrade -l` on SIEM01 · Endpoints | `All agents are updated.` · 8 agents on v4.14.11 | |
 
 ---
 

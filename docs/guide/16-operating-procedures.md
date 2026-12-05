@@ -116,7 +116,7 @@ apt-mark hold wazuh-manager wazuh-indexer wazuh-dashboard filebeat
 
 When `apt` asks about a modified configuration file (`jvm.options`, `opensearch_dashboards.yml`), keep the installed version (**N**).
 
-Then the agents: Linux from AUTO01 with `ansible-playbook wazuh-agents.yml`; Windows with the MSI of the same version.
+Then the agents: Linux from AUTO01 with `ansible-playbook wazuh-agents.yml`; the others (Windows, NAS01) from the manager with `sudo /var/ossec/bin/agent_upgrade -l`, then `-a <id> <id> …` (IDs separated by spaces, agents active) — [chapter 20.11](20-auto01-ansible.md#2011-attack-surface-ci-and-agent-versions-v14).
 
 > ✅ **Check** — **Server management → Settings → API Connections**: version v4.14.11, *Up to date*. Agents list: Linux agents at 4.14.11; older agents stay connected (agent ≤ manager is supported).
 

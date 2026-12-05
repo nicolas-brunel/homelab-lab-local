@@ -4,7 +4,7 @@ Run after every rebuild. Each test has an expected result; screenshots of the pr
 
 Track B (Cisco hardware): run the network tests of chapter 11B of the guide first; tests 3–5 then apply to the router ACLs instead of OPNsense.
 
-Tests 28–32 cover the PKI added in v1.1 (chapter 14 of the guide). Tests 33–38 cover the Ansible automation added in v1.2 (chapter 20 and [`ansible/`](../ansible/README.md)); tests 39–43 the time source and host firewalls added in v1.3 (chapter 20.10).
+Tests 28–32 cover the PKI added in v1.1 (chapter 14 of the guide). Tests 33–38 cover the Ansible automation added in v1.2 (chapter 20 and [`ansible/`](../ansible/README.md)); tests 39–43 the time source and host firewalls added in v1.3 (chapter 20.10); tests 44–46 the attack-surface reduction, CI and agent versions of v1.4 (chapter 20.11).
 
 | # | Area | Test | Expected | Result |
 |---|---|---|---|---|
@@ -51,3 +51,6 @@ Tests 28–32 cover the PKI added in v1.1 (chapter 14 of the guide). Tests 33–
 | 41 | Host firewall | ansible linux -b -m command -a "ufw status numbered" | active on the 4 hosts, rules = host_vars/ |  |
 | 42 | Host firewall | Test-NetConnection 10.2.0.102 -Port 55000 then -Port 443 from the host PC | False (ping True) · True |  |
 | 43 | Host firewall | GLPI https://192.168.10.136 · Wazuh agents · ansible-playbook ufw.yml again | page loads · running agents active · changed=0 |  |
+| 44 | Attack surface | ansible lnx01.lab.local,siem01.lab.local -b -m command -a "ss -tulnH" | LNX01: only 22 and 80 outside · SIEM01: 127.0.0.1:55000 |  |
+| 45 | CI | GitHub → Actions after a change in ansible/ · badge in ansible/README.md | run green, no annotation · badge "passing" |  |
+| 46 | SIEM | sudo /var/ossec/bin/agent_upgrade -l on SIEM01 · Endpoints | All agents are updated. · 8 agents on v4.14.11 |  |

@@ -51,6 +51,10 @@ De vrais problèmes rencontrés en construisant ce lab — utiles comme exemples
 | Ubuntu 26.04 : `chronyc sources` → `^? 10.2.0.70` alors que SRV-AD répond | pools NTS livrés par Ubuntu + `authselectmode mix` : le DC non authentifié reste à l'état T | supprimer `sources.d/ubuntu-ntp-pools.sources` (`chrony.yml`) |
 | PROXY01 `NTPSynchronized=no` | la DMZ ne pouvait joindre aucun serveur de temps | règle OPNsense « DMZ vers NTP » (UDP 123 → SRV-AD) au-dessus du blocage |
 | AUTO01 décalé d'une heure par rapport aux journaux des autres serveurs | fuseau resté sur Etc/UTC à l'installation | `chrony.yml` règle Europe/Paris partout |
+| `agent_upgrade -a 001,005,007` : « Error 1701 - Agent does not exist » | les identifiants doivent être séparés par des espaces | `agent_upgrade -a 001 005 007` |
+| Tableau de bord « No API available » ; `agent_upgrade` : « Could not connect to wdb socket » alors que wazuh-db tourne | `queue/db/000.db` (la base du manager lui-même) corrompue par un gel de l'hôte : « database disk image is malformed » | arrêter le manager, mettre `000.db*` de côté, démarrer : wazuh-db la recrée |
+| NAS01 s'arrête dans `(initramfs)` : « UNEXPECTED INCONSISTENCY; RUN fsck MANUALLY » | système de fichiers racine abîmé par un gel de l'hôte | `fsck -y /dev/sda1` (console en QWERTY) ; `dpkg -V` a ensuite montré des fichiers de `/etc` perdus → retour au snapshot |
+| Le portable gèle avec 7 VM allumées | ≈18–23 Go de RAM de VM pour 30,8 Go utilisables, plus Windows et le navigateur | au plus ≈5 VM à la fois ; travailler par vagues |
 
 ---
 

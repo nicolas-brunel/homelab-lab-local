@@ -76,7 +76,7 @@ wget https://packages.wazuh.com/4.x/apt/pool/main/w/wazuh-agent/wazuh-agent_4.14
   sudo WAZUH_MANAGER='10.2.0.102' WAZUH_AGENT_NAME='LNX01' dpkg -i ./wazuh-agent_4.14.11-1_amd64.deb
 ```
 
-> 📝 **Note** — Depuis la v1.2, les agents Linux sont installés et mis à niveau avec Ansible depuis AUTO01 (`wazuh-agents.yml`, `wazuh-agent-install.yml` — [chapitre 20.7](20-auto01-ansible.md#207-playbooks)). Les commandes ci-dessus restent la méthode manuelle, toujours utilisée pour Windows et NAS01.
+> 📝 **Note** — Depuis la v1.2, les agents Linux sont installés et mis à niveau avec Ansible depuis AUTO01 (`wazuh-agents.yml`, `wazuh-agent-install.yml` — [chapitre 20.7](20-auto01-ansible.md#207-playbooks)). Les commandes ci-dessus restent la méthode pour une première installation ; depuis la v1.4, les agents Windows et NAS01 sont mis à niveau depuis le manager avec `agent_upgrade` ([chapitre 20.11](20-auto01-ansible.md#2011-surface-dattaque-ci-et-versions-des-agents-v14)).
 
 > ✅ **Vérification** — Liste des agents : chaque agent est *active*, version égale ou plus ancienne que le manager (jamais plus récente). « Disconnected » = VM éteinte (ou agent arrêté — un vrai signal d'alerte sur une machine allumée).
 

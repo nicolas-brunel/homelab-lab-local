@@ -51,6 +51,9 @@ Déroulez cette liste après une reconstruction. Remplissez la colonne « Résul
 | 41 | Pare-feu local | `ansible linux -b -m command -a "ufw status numbered"` | actif sur les 4 hôtes, règles = `host_vars/` | |
 | 42 | Pare-feu local | `Test-NetConnection 10.2.0.102 -Port 55000` puis `-Port 443` depuis le PC hôte | False (ping True) · True | |
 | 43 | Pare-feu local | GLPI https://192.168.10.136 · agents Wazuh · `ansible-playbook ufw.yml` à nouveau | la page se charge · agents allumés actifs · `changed=0` | |
+| 44 | Surface d'attaque | `ansible lnx01.lab.local,siem01.lab.local -b -m command -a "ss -tulnH"` | LNX01 : seulement 22 et 80 vers l'extérieur · SIEM01 : `127.0.0.1:55000` | |
+| 45 | CI | GitHub → **Actions** après une modification dans `ansible/` · badge dans `ansible/README.md` | exécution ✅ verte, sans annotation · badge « passing » | |
+| 46 | SIEM | `sudo /var/ossec/bin/agent_upgrade -l` sur SIEM01 · Endpoints | `All agents are updated.` · 8 agents en v4.14.11 | |
 
 ---
 

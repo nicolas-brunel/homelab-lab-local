@@ -1,4 +1,4 @@
-# Ansible — lab.local automation (v1.2 · v1.3)
+# Ansible — lab.local automation (v1.2 · v1.3 · v1.4)
 
 Ansible project that manages the Linux servers of the `lab.local` lab from a dedicated control node, **AUTO01** (Ubuntu Server 26.04, ADMINISTRATION network, 10.2.0.103). Step-by-step build: [chapter 20 of the guide](../docs/guide/20-auto01-ansible.md).
 
@@ -21,6 +21,7 @@ Ansible project that manages the Linux servers of the `lab.local` lab from a ded
 | [`wazuh-agent-install.yml`](wazuh-agent-install.yml) | `admin` | Installs the agent, points it to the manager, holds the package, starts it |
 | [`ssh-hardening.yml`](ssh-hardening.yml) | `servers` | Deploys the admin keys first, then a validated sshd drop-in: keys only, no root login |
 | [`chrony.yml`](chrony.yml) (v1.3) | `linux` | chrony everywhere, time zone Europe/Paris, SRV-AD (10.2.0.70) as the time source |
+| [`reduce-surface.yml`](reduce-surface.yml) (v1.4) | lnx01, siem01 | Masks avahi and cups on LNX01 (sockets first), binds the Wazuh API to 127.0.0.1 on SIEM01 |
 | [`ufw.yml`](ufw.yml) (v1.3) | `linux` | Host firewall: per-host allow rules from [`host_vars/`](host_vars/), deny incoming by default |
 
 ### Host firewall rules (`host_vars/`)
@@ -32,7 +33,11 @@ Ansible project that manages the Linux servers of the `lab.local` lab from a ded
 | lnx01 | 80/tcp (GLPI) | the lab 10.2.0.0/24 — the old "80 from anywhere" rule is deleted |
 | siem01 | 443/tcp (dashboard) · 1514–1515/tcp (agents) · 514/udp (syslog) | ADMIN · 10.2.0.0/24 · OPNsense 10.2.0.97 only |
 
-The Wazuh API (55000) is not opened: only the dashboard uses it, locally.
+The Wazuh API (55000) is not opened: only the dashboard uses it, locally — and since v1.4 it only listens on 127.0.0.1.
+
+## Continuous integration
+
+[`.github/workflows/ansible-lint.yml`](../.github/workflows/ansible-lint.yml) runs `ansible-lint` (production profile) on GitHub at every push that changes `ansible/`: Python, `ansible-core` + `ansible-lint`, the collections from [`requirements.yml`](requirements.yml), and a dummy `~/.vault_pass` (the real key and the vault files are never in Git). The badge above shows the result.
 
 ## Usage (on AUTO01)
 
@@ -56,7 +61,7 @@ ansible-lint                                           # quality gate
 - **One time source.** Every Linux server follows SRV-AD, like the Windows members of the domain. On Ubuntu 26.04 the NTS pools are removed: with chrony's default `authselectmode mix`, the unauthenticated DC was never selected.
 - **Least privilege per host.** Firewall rules are data (`host_vars/`), the playbook is the same for every server; SSH is allowed before ufw is enabled, and firewall changes are applied one host at a time with a test after each.
 - **Idempotent.** A second run reports `changed=0`.
-- **Quality gate.** `ansible-lint` passes with the `production` profile. `run_once` is used in linear plays only (`strategy: linear` + documented `noqa`).
+- **Quality gate.** `ansible-lint` passes with the `production` profile, on AUTO01 and in CI. `run_once` is used in linear plays only (`strategy: linear` + documented `noqa`).
 
 ## Rebuilding the Vault (not in the repository)
 
