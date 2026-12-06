@@ -4,15 +4,26 @@ A complete small-business IT infrastructure built from scratch and documented en
 
 The network was first built **virtually** (VMware Workstation + OPNsense firewall) and then translated to **real Cisco hardware** (router-on-a-stick, managed switch, Proxmox). Both versions use the same IP plan and the same security rules.
 
-> Inspired by a project from my TSSR training (systems & network administration), rebuilt alone at home and extended with a DMZ, a SIEM, backups, a PKI, Ansible automation and a hardware version.
->
-> **v1.4 (December 2026): attack surface, CI and all agents current** — see [what changed](#v14--attack-surface-ci-and-agent-versions). · v1.3: time and host firewalls ([what changed](#v13--linux-baseline-time-and-host-firewalls)) · v1.2: Ansible automation ([what changed](#v12--automation)) · v1.1: PKI ([what changed](#v11--pki)).
-
-[![ansible-lint](https://github.com/nicolas-brunel/homelab-lab-local/actions/workflows/ansible-lint.yml/badge.svg)](https://github.com/nicolas-brunel/homelab-lab-local/actions/workflows/ansible-lint.yml)
+[![ansible-lint](https://github.com/nicolas-brunel/homelab-lab-local/actions/workflows/ansible-lint.yml/badge.svg)](https://github.com/nicolas-brunel/homelab-lab-local/actions/workflows/ansible-lint.yml) · current version **v1.4** (December 2026) · [changelog](CHANGELOG.md)
 
 ![Logical diagram](docs/diagrams/logical-diagram.png)
 
----
+## In 30 seconds
+
+- **10 VMs, 4 network zones + DMZ, default deny between zones** — built twice: OPNsense (virtual) and Cisco IOS (hardware), same IP plan and rules.
+- **Windows infrastructure**: Active Directory (13 users, AGDLP, 4 GPOs), internal PKI (LDAPS, trusted HTTPS everywhere), GLPI published through a DMZ reverse proxy.
+- **Security monitoring**: Wazuh SIEM with 8 agents, firewall syslog and custom detection rules (AD CS abuse, MITRE ATT&CK T1649).
+- **Automation**: 7 idempotent Ansible playbooks (updates, agents, SSH hardening, time, host firewalls, attack surface), secrets in Vault, `ansible-lint` in CI on every push.
+- **Operated, not just installed**: [56 real problems](troubleshooting.md) diagnosed and fixed, 46 [acceptance tests](docs/acceptance-tests.md), a 107-page rebuild guide in English and French.
+
+## Where to look first
+
+| If you have… | Open |
+|---|---|
+| 2 minutes | [`troubleshooting.md`](troubleshooting.md) — how each problem was diagnosed: symptom → cause → fix |
+| 5 minutes | the [screenshot gallery](docs/screenshots/README.md) — every feature tested on the running lab |
+| an interest in automation | [`ansible/`](ansible/README.md) — playbooks, design choices, CI |
+| time to rebuild it | the [complete guide](docs/guide/README.md) ([français](docs/guide-fr/README.md), [PDF EN](docs/HomeLab_Complete_Guide_EN.pdf), [PDF FR](docs/HomeLab_Guide_Complet_FR.pdf)) |
 
 ## What the lab provides
 
@@ -90,65 +101,14 @@ Key rules (full tables in [`network/opnsense`](network/opnsense/README.md) and [
 │   ├─ linux/                          GLPI backup, ufw, trust the lab root CA
 │   └─ windows/                        AD user creation, share/ACL export, NTP, CA backup
 ├─ troubleshooting.md                  real problems met: symptom → cause → fix
+├─ CHANGELOG.md                        what changed in each version (v1.0 → v1.4)
 └─ ROADMAP.md                          next steps (Python, more Ansible, Cisco hardware)
 ```
 
-**Start with [`troubleshooting.md`](troubleshooting.md)** — it is the most honest picture of the work: 56 real problems and how each was diagnosed.
-
-**See it running:** the [screenshot gallery](docs/screenshots/README.md) shows every feature tested on the live lab — firewall blocks, GPOs, AGDLP, GLPI with AD login, DMZ isolation, backup and restore, Wazuh detections, the PKI before/after and the Ansible runs.
 
 ## Documentation
 
 The [complete guide](docs/guide/README.md) rebuilds the whole lab from an empty computer, step by step, with a check after every step. It has two network tracks (VMware + OPNsense, or Cisco hardware + Proxmox) followed by the shared server chapters, then acceptance tests, operating procedures, known problems, a backup policy and the automation part. Also available [in French](docs/guide-fr/README.md), and as PDF: [English](docs/HomeLab_Complete_Guide_EN.pdf) · [French](docs/HomeLab_Guide_Complet_FR.pdf).
-
-## v1.4 — Attack surface, CI and agent versions
-
-| | Before | After |
-|---|---|---|
-| Listening services | LNX01: avahi (mDNS) and cups; SIEM01: Wazuh API on every interface — blocked by ufw only | `reduce-surface.yml`: avahi/cups masked, API on 127.0.0.1 — nothing listens that is not needed |
-| Quality gate | `ansible-lint` run by hand on AUTO01 | GitHub Actions on every change to `ansible/`, live badge |
-| Wazuh agents | Windows and NAS01 on 4.14.9 | all 8 on 4.14.11, Windows/NAS01 upgraded from the manager (`agent_upgrade`, signed WPK) |
-
-The last step met a real incident: the host laptop froze with 7 VMs, which corrupted SIEM01's internal database and NAS01's system disk. Diagnosed from the logs, SIEM01 repaired, NAS01 checked with `fsck` and `dpkg -V` then reverted to a snapshot — written up in [`troubleshooting.md`](troubleshooting.md).
-
-## v1.3 — Linux baseline: time and host firewalls
-
-Two more playbooks give every Linux server the same baseline ([chapter 20.10](docs/guide/20-auto01-ansible.md#2010-linux-baseline-time-and-host-firewall-v13)):
-
-| | Before | After |
-|---|---|---|
-| Time source | mixed: internet pools, SRV-AD on one server, **none** on PROXY01 (DMZ), AUTO01 in UTC | `chrony.yml`: every server on SRV-AD (`^* 10.2.0.70`), Europe/Paris; one narrow DMZ rule (UDP 123 → DC) |
-| Host firewall | LNX01 only, port 80 open to anyone | `ufw.yml` + `host_vars/`: least-privilege rules per server, deny by default — the Wazuh API (55000) is no longer reachable from the network |
-
-Found on the way: Ubuntu 26.04 never selected the domain controller as time source (NTS pools + `authselectmode mix`), on SIEM01 since its install. Diagnosed with `chronyc selectdata`, fixed for every server in the playbook.
-
-## v1.2 — Automation
-
-Until v1.1 every Linux server was updated by hand, one SSH session at a time, and two of them still accepted passwords. Version 1.2 adds **AUTO01**, an Ansible control node on the admin network, and an Ansible project ([`ansible/`](ansible/README.md)):
-
-| | Before | After |
-|---|---|---|
-| Linux updates | `apt` on each server by hand | `ansible-playbook update.yml` — all servers, Wazuh packages held, reboot needs reported |
-| Wazuh agents (Linux) | download + `dpkg` on each server | `wazuh-agents.yml`: downloaded once, upgraded only where older, idempotent |
-| SSH on SIEM01, PROXY01 | password accepted | keys only, no root login — `sshd -t` validation before the file is written |
-| Secrets | typed at the prompt (`-K`) | Ansible Vault (AES-256), never in Git |
-| Quality | — | `ansible-lint` production profile passes; every change committed in Git |
-| Wazuh | 4.14.9 | 4.14.11, central components upgraded in the documented order |
-
-Design choice: a dedicated control node — not the GLPI server (production) and not Kali (an attacker machine must not hold the admin keys). Build steps in [chapter 20](docs/guide/20-auto01-ansible.md) of the guide.
-
-## v1.1 — PKI
-
-The first version had two weak points: GLPI sent its LDAP bind password **in clear text** (port 389), and every web interface used a **self-signed** certificate. Version 1.1 adds an internal certificate authority:
-
-| | Before | After |
-|---|---|---|
-| GLPI ↔ AD | LDAP 389, clear text | **LDAPS 636**, TLS |
-| GLPI, OPNsense, Wazuh web interfaces | self-signed, browser warning | certificates from **LAB-ROOT-CA**, padlock |
-| Domain machines | — | trust the CA automatically, auto-enrollment by GPO |
-| CA monitoring | — | AD CS auditing + custom Wazuh rules |
-
-Design choice: single-tier Enterprise root CA on a dedicated server, appropriate for a small environment. The guide also documents the production design (offline root + issuing CA).
 
 ## Security note
 
@@ -157,6 +117,10 @@ No password, private key, Ansible Vault file or exported firewall configuration 
 ## Skills demonstrated
 
 `Windows Server` `Active Directory` `Group Policy` `DNS` `DHCP` `NTFS / AGDLP` `OPNsense` `Cisco IOS` `VLAN / 802.1Q` `ACL` `NAT / PAT` `Linux (Debian, Ubuntu)` `Apache` `Nginx` `MariaDB` `GLPI` `LDAP` `SSH hardening` `Host firewall (ufw)` `NTP / chrony` `Ansible` `Ansible Vault` `Git` `GitHub Actions (CI)` `OpenMediaVault` `RAID` `Backup & restore` `Wazuh / SIEM` `Detection rules (Wazuh)` `PKI / AD CS` `LDAPS` `TLS certificates` `VMware` `Proxmox` `Technical documentation (EN / FR)`
+
+## Background
+
+Rebuilt alone at home from a project of my systems & network training (TSSR, EQF level 5), then extended during my Bachelor in systems administration & cybersecurity (EQF level 6) with a DMZ, a SIEM, backups, a PKI, Ansible automation and a hardware version.
 
 ## Related certifications
 
