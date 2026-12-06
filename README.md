@@ -2,7 +2,7 @@
 
 A complete small-business IT infrastructure built from scratch and documented end to end: segmented network with a DMZ, Active Directory, file server with AGDLP permissions, GLPI helpdesk published over HTTPS, NAS with RAID 1 and tested restores, a Wazuh SIEM, an internal PKI (AD CS) for LDAPS and trusted certificates, and Ansible automation of the Linux servers.
 
-The network was first built **virtually** (VMware Workstation + OPNsense firewall) and then translated to **real Cisco hardware** (router-on-a-stick, managed switch, Proxmox). Both versions use the same IP plan and the same security rules.
+The whole lab runs **virtually** (VMware Workstation + OPNsense firewall). The network also exists in a **Cisco version** (router-on-a-stick, managed switch, ACLs, NAT), designed in Packet Tracer and **tested on real Cisco equipment in my school's lab rack**; the guide also covers hosting the servers on Proxmox. Both versions use the same IP plan and the same security rules.
 
 [![ansible-lint](https://github.com/nicolas-brunel/homelab-lab-local/actions/workflows/ansible-lint.yml/badge.svg)](https://github.com/nicolas-brunel/homelab-lab-local/actions/workflows/ansible-lint.yml) · current version **v1.4** (December 2026) · [changelog](CHANGELOG.md)
 
@@ -10,7 +10,7 @@ The network was first built **virtually** (VMware Workstation + OPNsense firewal
 
 ## In 30 seconds
 
-- **10 VMs, 4 network zones + DMZ, default deny between zones** — built twice: OPNsense (virtual) and Cisco IOS (hardware), same IP plan and rules.
+- **10 VMs, 4 network zones + DMZ, default deny between zones** — OPNsense for the full virtual lab, Cisco IOS for the network (Packet Tracer, then real equipment at school), same IP plan and rules.
 - **Windows infrastructure**: Active Directory (13 users, AGDLP, 4 GPOs), internal PKI (LDAPS, trusted HTTPS everywhere), GLPI published through a DMZ reverse proxy.
 - **Security monitoring**: Wazuh SIEM with 8 agents, firewall syslog and custom detection rules (AD CS abuse, MITRE ATT&CK T1649).
 - **Automation**: 7 idempotent Ansible playbooks (updates, agents, SSH hardening, time, host firewalls, attack surface), secrets in Vault, `ansible-lint` in CI on every push.
